@@ -265,6 +265,136 @@
             border-color: var(--critical-red);
         }
 
+        /* Tactical Map Marker Reset */
+        .leaflet-div-icon {
+            background: transparent !important;
+            border: none !important;
+        }
+
+        /* Centering Wrapper for all Tactical Icons */
+        .marker-pin-wrapper {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* Hexagon Icon Styling */
+        .hex-inner {
+            width: 24px;
+            height: 28px;
+            background: var(--status-color);
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            border: 1px solid rgba(255,255,255,0.2);
+            flex-shrink: 0;
+        }
+
+        /* Mobile Pulse & Vector */
+        .mobile-pulse {
+            width: 16px;
+            height: 16px;
+            background: var(--cyber-cyan);
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 0 10px var(--cyber-cyan);
+            flex-shrink: 0;
+            z-index: 2;
+        }
+        .mobile-vector {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 30px;
+            height: 2px;
+            background: linear-gradient(90deg, var(--cyber-cyan), transparent);
+            transform-origin: left center;
+            z-index: 1;
+            margin-top: -1px; /* Center thin line */
+        }
+
+        /* Breadcrumb Trails */
+        .breadcrumb-trail {
+            stroke-dasharray: 4, 6;
+            animation: dash 20s linear infinite;
+        }
+        @keyframes dash {
+            to { stroke-dashoffset: -100; }
+        }
+
+        /* Map Controls Overlay */
+        .map-controls {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            z-index: 850;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .control-group {
+            background: var(--panel-bg);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--panel-border);
+            padding: 16px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .control-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .toggle-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--panel-border);
+            color: var(--text-dim);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s;
+        }
+
+        .toggle-btn.active {
+            border-color: var(--cyber-cyan);
+            color: var(--cyber-cyan);
+            background: rgba(0, 240, 255, 0.1);
+        }
+
+        .search-bar {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--panel-border);
+            border-radius: 6px;
+            padding: 8px 12px;
+            color: var(--text-main);
+            font-size: 0.85rem;
+            width: 280px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-bar:focus {
+            border-color: var(--cyber-cyan);
+        }
+
+        .command-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
         /* --- Detailed Views (Table Styles) --- */
         .inventory-table {
             width: 100%;
@@ -460,11 +590,29 @@
 
     <div class="content-stack">
         <div id="topology-view" class="view-layer active"></div>
-        <div id="map-view" class="view-layer"></div>
+        <div id="map-view" class="view-layer">
+            <div class="map-controls">
+                <div class="control-group">
+                    <span class="control-label">Asset Visibility</span>
+                    <button class="toggle-btn active" id="toggle-fixed" onclick="toggleLayer('fixed')">Fixed Sites <span>ON</span></button>
+                    <button class="toggle-btn active" id="toggle-mobile" onclick="toggleLayer('mobile')">Mobile Scanners <span>ON</span></button>
+                </div>
+                <div class="control-group">
+                    <span class="control-label">Group Commands</span>
+                    <div class="command-grid">
+                        <button class="btn-mini" onclick="alert('Global Mobile Reboot Initiated')">REBOOT M</button>
+                        <button class="btn-mini" onclick="alert('Global Fixed Reboot Initiated')">REBOOT F</button>
+                        <button class="btn-mini" onclick="alert('Silent Ops Mode Active')">SILENT ALL</button>
+                        <button class="btn-mini" onclick="alert('ICC Sync Synchronized')">ICC SYNC</button>
+                    </div>
+                </div>
+            </div>
+        </div>
         
         <div id="inventory-view" class="view-layer">
             <div class="view-header">
                 <h2 class="panel-title" style="color: var(--text-main);">Device Inventory</h2>
+                <input type="text" class="search-bar" placeholder="Search by SSID, MAC, or Vendor..." onkeyup="filterInventory(this.value)">
             </div>
             <div class="scroll-container">
                 <table class="inventory-table">
@@ -487,9 +635,12 @@
         <div id="targets-view" class="view-layer">
             <div class="view-header">
                 <h2 class="panel-title" style="color: var(--critical-red);">Priority Target List</h2>
-                <button class="btn-mini" style="background: var(--critical-red); border-color: var(--critical-red); font-weight: 600;" onclick="alert('Target acquisition mode enabled. Select device from inventory or enter MAC address.')">
-                    + ADD TARGET
-                </button>
+                <div style="display: flex; gap: 12px;">
+                    <input type="text" class="search-bar" placeholder="Filter targets..." onkeyup="filterTargets(this.value)">
+                    <button class="btn-mini" style="background: var(--critical-red); border-color: var(--critical-red); font-weight: 600;" onclick="alert('Target acquisition mode enabled. Select device from inventory or enter MAC address.')">
+                        + ADD TARGET
+                    </button>
+                </div>
             </div>
             <div class="scroll-container">
                 <table class="inventory-table">
@@ -687,58 +838,140 @@
 
     // --- Leaflet Map ---
     let map;
+    const layerGroups = {
+        fixed: L.layerGroup(),
+        mobile: L.layerGroup()
+    };
+
     function initMap() {
-        // Central Jakarta Area (Monas)
         const jakartaPos = [-6.1754, 106.8271];
         map = L.map('map-view', {
             zoomControl: false,
             attributionControl: false
-        }).setView(jakartaPos, 15);
+        }).setView(jakartaPos, 13);
 
-        // Dark Matter tiles
         L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
             maxZoom: 19
         }).addTo(map);
 
-        // Custom stylized markers with detailed popups
-        const createPulseMarker = (latlng, color, label, details) => {
+        layerGroups.fixed.addTo(map);
+        layerGroups.mobile.addTo(map);
+
+        // 1. Fixed Sites (48 Units)
+        for (let i = 0; i < 48; i++) {
+            const lat = jakartaPos[0] + (Math.random() - 0.5) * 0.08;
+            const lng = jakartaPos[1] + (Math.random() - 0.5) * 0.08;
+            const statusRoll = Math.random();
+            const status = statusRoll > 0.8 ? 'red' : (statusRoll > 0.5 ? 'yellow' : 'green');
+            const color = status === 'red' ? 'var(--critical-red)' : (status === 'yellow' ? 'var(--alert-amber)' : '#10B981');
+
             const icon = L.divIcon({
-                className: 'custom-pulse',
-                html: `<div style="width:12px; height:12px; background:${color}; border-radius:50%; box-shadow: 0 0 15px ${color}; border: 2px solid white;"></div>`,
-                iconSize: [12, 12]
+                className: 'tactical-icon-container',
+                html: `<div class="marker-pin-wrapper"><div class="hex-inner" style="--status-color: ${color}"></div></div>`,
+                iconSize: [40, 40],
+                iconAnchor: [20, 20]
             });
 
-            const popupContent = `
-                <div class="custom-popup">
-                    <div class="popup-title">${label}</div>
-                    <div class="popup-row"><span class="popup-label">MAC:</span><span>${details.mac || 'N/A'}</span></div>
-                    <div class="popup-row"><span class="popup-label">Vendor:</span><span>${details.vendor || 'Unknown'}</span></div>
-                    <div class="popup-row"><span class="popup-label">Signal:</span><span style="color:var(--cyber-cyan)">${details.signal || '-65dBm'}</span></div>
-                    <div class="popup-row"><span class="popup-label">Channel:</span><span>${details.channel || '11'}</span></div>
-                    <button class="btn-mini" style="width:100%; margin-top:8px;">TRACK DEVICE</button>
-                </div>
-            `;
-
-            return L.marker(latlng, {icon: icon}).bindPopup(popupContent, { className: 'custom-popup' });
-        };
-
-        // Denser Data Points
-        const points = [
-            { pos: [-6.1754, 106.8271], color: 'var(--cyber-cyan)', label: "AP: HQ_Corporate", details: { mac: "00:C0:CA:32:11:01", vendor: "Cisco", channel: 6 } },
-            { pos: [-6.1760, 106.8285], color: 'var(--text-dim)', label: "Client: Apple iPhone", details: { mac: "D4:32:66:A1:22:90", vendor: "Apple", signal: "-42dBm" } },
-            { pos: [-6.1745, 106.8260], color: 'var(--text-dim)', label: "Client: Samsung Galaxy", details: { mac: "00:AB:12:F4:55:61", vendor: "Samsung", signal: "-58dBm" } },
-            { pos: [-6.1730, 106.8300], color: 'var(--cyber-cyan)', label: "AP: HQ_Guest", details: { mac: "00:C0:CA:32:11:02", vendor: "Ubiquiti", channel: 11 } },
-            { pos: [-6.1780, 106.8250], color: 'var(--critical-red)', label: "THREAT: Rogue Starbucks_Free", details: { mac: "DE:AD:BE:EF:00:01", vendor: "Unknown", channel: 1 } },
-            { pos: [-6.1790, 106.8240], color: 'var(--alert-amber)', label: "THREAT: iPhone_Hotspot", details: { mac: "CA:FE:BA:BE:00:02", vendor: "Apple", channel: 6 } },
-            { pos: [-6.1710, 106.8290], color: 'var(--cyber-cyan)', label: "AP: Cafe_Jakarta_5G", details: { mac: "00:1A:2B:3C:4D:5E", vendor: "TP-Link", channel: 36 } },
-            { pos: [-6.1740, 106.8210], color: 'var(--alert-amber)', label: "AP: GOV_INTERNAL_HIDDEN", details: { mac: "74:83:C2:11:00:FF", vendor: "Fortinet", channel: 149 } },
-        ];
-
-        points.forEach(p => createPulseMarker(p.pos, p.color, p.label, p.details).addTo(map));
+            L.marker([lat, lng], {icon: icon}).addTo(layerGroups.fixed)
+                .bindPopup(`<div class="custom-popup">
+                    <div class="popup-title">FIXED SITE SC-0${i+1}</div>
+                    <div class="popup-row"><span class="popup-label">Status:</span><span style="color:${color}">${status.toUpperCase()}</span></div>
+                    <div class="popup-row"><span class="popup-label">Uptime:</span><span>142h 12m</span></div>
+                </div>`);
         }
 
-        // --- Feed Logic ---
-        function updateFeed() {
+        // 2. Mobile Scanners (24 Units) with Realistic Movement Trails
+        for (let i = 0; i < 24; i++) {
+            const lat = jakartaPos[0] + (Math.random() - 0.5) * 0.07;
+            const lng = jakartaPos[1] + (Math.random() - 0.5) * 0.07;
+            
+            // Generate a realistic "driving" trail (constrained random walk)
+            const trail = [[lat, lng]];
+            let currentLat = lat;
+            let currentLng = lng;
+            let heading = Math.random() * 2 * Math.PI; // Initial random heading
+
+            for (let j = 0; j < 12; j++) {
+                // Change heading slightly to simulate curves/roads
+                heading += (Math.random() - 0.5) * 0.5; 
+                const step = 0.003; // ~300m segments
+                currentLat -= Math.cos(heading) * step;
+                currentLng -= Math.sin(heading) * step;
+                trail.push([currentLat, currentLng]);
+            }
+
+            // Calculate exact heading for the vector based on the last movement segment
+            const lastSegmentAngle = Math.atan2(trail[0][0] - trail[1][0], trail[0][1] - trail[1][1]) * (180 / Math.PI);
+
+            // Draw multi-segment trail with fading opacity for realism
+            for (let k = 0; k < trail.length - 1; k++) {
+                const opacity = Math.max(0.05, 0.4 - (k * 0.03));
+                L.polyline([trail[k], trail[k+1]], {
+                    color: 'var(--cyber-cyan)',
+                    weight: 2,
+                    opacity: opacity,
+                    className: 'breadcrumb-trail'
+                }).addTo(layerGroups.mobile);
+            }
+
+            const icon = L.divIcon({
+                className: 'tactical-icon-container',
+                html: `<div class="marker-pin-wrapper"><div class="mobile-pulse"></div><div class="mobile-vector" style="transform: rotate(${lastSegmentAngle}deg)"></div></div>`,
+                iconSize: [40, 40],
+                iconAnchor: [20, 20]
+            });
+
+            L.marker([lat, lng], {icon: icon}).addTo(layerGroups.mobile)
+                .bindPopup(`<div class="custom-popup">
+                    <div class="popup-title">MOBILE SCANNER M-UNIT-${i+1}</div>
+                    <div class="popup-row"><span class="popup-label">Heading:</span><span>${Math.round(lastSegmentAngle < 0 ? lastSegmentAngle + 360 : lastSegmentAngle)}°</span></div>
+                    <div class="popup-row"><span class="popup-label">Status:</span><span style="color:var(--cyber-cyan)">PATROLLING</span></div>
+                </div>`);
+        }
+
+        // Add some existing network nodes
+        const points = [
+            { pos: [-6.1754, 106.8271], color: 'var(--cyber-cyan)', label: "AP: HQ_Corporate", details: { mac: "00:C0:CA:32:11:01", vendor: "Cisco" } },
+            { pos: [-6.1780, 106.8250], color: 'var(--critical-red)', label: "THREAT: Rogue Starbucks_Free", details: { mac: "DE:AD:BE:EF:00:01", vendor: "Unknown" } },
+        ];
+        points.forEach(p => {
+            const icon = L.divIcon({
+                className: 'tactical-icon-container',
+                html: `<div class="marker-pin-wrapper"><div style="width:12px; height:12px; background:${p.color}; border-radius:50%; box-shadow: 0 0 15px ${p.color}; border: 2px solid white;"></div></div>`,
+                iconSize: [40, 40],
+                iconAnchor: [20, 20]
+            });
+            L.marker(p.pos, {icon: icon}).addTo(map).bindPopup(`<div class="custom-popup"><div class="popup-title">${p.label}</div><button class="btn-mini" style="width:100%; margin-top:8px;">TRACK DEVICE</button></div>`);
+        });
+    }
+
+    function toggleLayer(type) {
+        const btn = document.getElementById(`toggle-${type}`);
+        const isActive = btn.classList.toggle('active');
+        btn.querySelector('span').innerText = isActive ? 'ON' : 'OFF';
+        if (isActive) map.addLayer(layerGroups[type]);
+        else map.removeLayer(layerGroups[type]);
+    }
+
+    function filterInventory(query) {
+        const q = query.toLowerCase();
+        const rows = document.querySelectorAll('#inventory-list tr');
+        rows.forEach(row => {
+            const text = row.innerText.toLowerCase();
+            row.style.display = text.includes(q) ? '' : 'none';
+        });
+    }
+
+    function filterTargets(query) {
+        const q = query.toLowerCase();
+        const rows = document.querySelectorAll('#target-list-table tr');
+        rows.forEach(row => {
+            const text = row.innerText.toLowerCase();
+            row.style.display = text.includes(q) ? '' : 'none';
+        });
+    }
+    // --- Feed Logic ---
+    function updateFeed() {
         const feed = document.getElementById('threat-feed');
         feed.innerHTML = '';
         threats.forEach(t => {
@@ -758,10 +991,10 @@
             `;
             feed.appendChild(card);
         });
-        }
+    }
 
-        // --- Inventory & Target Lists ---
-        function updateLists() {
+    // --- Inventory & Target Lists ---
+    function updateLists() {
         const inventoryList = document.getElementById('inventory-list');
         const targetListTable = document.getElementById('target-list-table');
 
@@ -799,14 +1032,14 @@
                 targetListTable.appendChild(tRow);
             }
         });
-        }
+    }
 
-        // --- Stats Update ---
-        function updateStats() {
-        document.getElementById('count-ap').innerText = networkData.nodes.filter(n => n.type === 'AP').length;
-        document.getElementById('count-clients').innerText = networkData.nodes.filter(n => n.type === 'Client').length;
+    // --- Stats Update ---
+    function updateStats() {
+        document.getElementById('count-ap').innerText = networkData.nodes.filter(n => n.type === 'AP').length + 48; // Network APs + Fixed Sites
+        document.getElementById('count-clients').innerText = networkData.nodes.filter(n => n.type === 'Client').length + 24; // Clients + Mobile Units
         document.getElementById('count-threats').innerText = threats.filter(t => t.type === 'critical').length;
-        }
+    }
 
         // --- Initialization ---
         window.onload = () => {
