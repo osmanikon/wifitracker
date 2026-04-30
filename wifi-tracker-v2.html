@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wi-Fi Tracker — SIGINT Console</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #09080d;
+  --p1:       #100f16;
+  --p2:       #16151e;
+  --p3:       #1e1d28;
+  --line:     #1e1d2a;
+  --line2:    #2d2c3e;
+  --amber:    #e8921a;
+  --amber-b:  #ffb340;
+  --amber-d:  rgba(232,146,26,0.12);
+  --red:      #ff2d42;
+  --red-d:    rgba(255,45,66,0.13);
+  --green:    #2dff8a;
+  --green-d:  rgba(45,255,138,0.1);
+  --blue:     #3d9eff;
+  --wep-c:    #ff6b2b;
+  --t1:       #eeeaf8;
+  --t2:       #7570a0;
+  --t3:       #35334a;
+  --ui:       'Barlow Condensed', sans-serif;
+  --mono:     'JetBrains Mono', monospace;
+  --top-h:    58px;
+  --alert-h:  36px;
+  --tab-h:    38px;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html, body { height:100%; overflow:hidden; }
+
+body {
+  font-family: var(--ui);
+  background: var(--bg);
+  color: var(--t1);
+  background-image: radial-gradient(circle, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-position: 11px 11px;
+}
+
+/* ─── TOPBAR ─── */
+.topbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--top-h);
+  background: var(--p1);
+  border-bottom: 1px solid var(--line2);
+  display: flex;
+  align-items: stretch;
+  z-index: 100;
+  overflow: hidden;
+}
+
+.topbar::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--amber), transparent);
+  opacity: 0.4;
+}
+
+/* scanning line */
+.topbar::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 30%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(232,146,26,0.04), transparent);
+  animation: scanline 4s linear infinite;
+  pointer-events: none;
+}
+@keyframes scanline { to { left: 130%; } }
+
+.logo-block {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 24px 0 20px;
+  border-right: 1px solid var(--line2);
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.logo-name {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--amber);
+  line-height: 1;
+}
+
+.logo-sub {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--t3);
+  text-transform: uppercase;
+}
+
+.sensor-pills {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border-right: 1px solid var(--line2);
+  padding: 0 20px;
+  flex-shrink: 0;
+}
+
+.sensor-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border: 1px solid var(--line2);
+  margin-right: 8px;
+  cursor: pointer;
+}
+
+.sensor-pill:last-child { margin-right: 0; }
+
+.led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.led.on  { background: var(--green); box-shadow: 0 0 8px var(--green); animation: led-blink 2.5s ease-in-out infinite; }
+.led.off { background: var(--t3); }
+@keyframes led-blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+.pill-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--t1);
+  line-height: 1.1;
+}
+
+.pill-status {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--green);
+  letter-spacing: 1px;
+}
+
+.pill-halt {
+  font-family: var(--mono);
+  font-size: 9px;
+  border: 1px solid var(--red);
+  color: var(--red);
+  padding: 2px 6px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  background: transparent;
+  transition: background 0.15s;
+}
+.pill-halt:hover { background: var(--red-d); }
+
+/* METRICS */
+.metrics {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 0 28px;
+  border-right: 1px solid var(--line);
+  position: relative;
+  flex: 1;
+}
+
+.metric-val {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 1px;
+  font-family: var(--ui);
+}
+
+.metric-lbl {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: var(--t3);
+  text-transform: uppercase;
+  margin-top: 3px;
+}
+
+.metric.m-cyan   .metric-val { color: var(--t1); }
+.metric.m-threat .metric-val { color: var(--red); }
+.metric.m-target .metric-val { color: var(--amber); }
+.metric.m-bt     .metric-val { color: var(--blue); }
+
+/* RIGHT SIDE */
+.topbar-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 20px;
+  border-left: 1px solid var(--line2);
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.clock { font-family: var(--mono); font-size: 22px; color: var(--amber); letter-spacing: 3px; }
+.session-info { font-family: var(--mono); font-size: 9px; color: var(--t3); letter-spacing: 1.5px; text-transform: uppercase; }
+.session-info span { color: var(--green); }
+
+/* ─── ALERT BAND ─── */
+.alert-band {
+  position: fixed;
+  top: var(--top-h);
+  left: 0; right: 0;
+  height: var(--alert-h);
+  background: var(--p1);
+  border-bottom: 1px solid var(--line2);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 10px;
+  z-index: 99;
+}
+
+.alert-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: 1px solid;
+  transition: opacity 0.2s;
+}
+.alert-chip:hover { opacity: 0.8; }
+.alert-chip.crit { border-color: var(--red);   color: var(--red);   background: var(--red-d); }
+.alert-chip.warn { border-color: var(--amber);  color: var(--amber); background: var(--amber-d); }
+.alert-chip.info { border-color: var(--blue);   color: var(--blue);  background: rgba(61,158,255,0.1); }
+
+.alert-band-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--t3);
+  letter-spacing: 1px;
+}
+
+/* ─── TABS ─── */
+.tabs {
+  position: fixed;
+  top: calc(var(--top-h) + var(--alert-h));
+  left: 0; right: 0;
+  height: var(--tab-h);
+  background: var(--p1);
+  border-bottom: 1px solid var(--line2);
+  display: flex;
+  align-items: stretch;
+  z-index: 98;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 24px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--t3);
+  cursor: pointer;
+  border-right: 1px solid var(--line);
+  transition: all 0.15s;
+  position: relative;
+}
+
+.tab:hover { color: var(--t2); background: rgba(255,255,255,0.02); }
+
+.tab.active {
+  color: var(--amber);
+  background: var(--amber-d);
+}
+
+.tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--amber);
+}
+
+.tab-count {
+  font-family: var(--mono);
+  font-size: 10px;
+  background: var(--red);
+  color: #fff;
+  padding: 1px 5px;
+  min-width: 18px;
+  text-align: center;
+}
+
+/* ─── CONTENT ─── */
+.content {
+  position: fixed;
+  top: calc(var(--top-h) + var(--alert-h) + var(--tab-h));
+  left: 0; right: 0;
+  bottom: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.view { display: none; }
+.view.active { display: flex; flex-direction: column; min-height: 100%; }
+
+/* ─── FILTER STRIP ─── */
+.filter-strip {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line2);
+  background: var(--p1);
+  flex-shrink: 0;
+}
+
+.search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-right: 1px solid var(--line2);
+  flex: 0 0 280px;
+}
+
+.search-icon { color: var(--t3); font-size: 13px; }
+
+.search-in {
+  background: transparent;
+  border: none;
+  color: var(--t1);
+  font-family: var(--mono);
+  font-size: 12px;
+  outline: none;
+  width: 100%;
+  padding: 10px 0;
+  caret-color: var(--amber);
+}
+.search-in::placeholder { color: var(--t3); }
+
+.filter-group {
+  display: flex;
+  align-items: stretch;
+  border-right: 1px solid var(--line2);
+}
+
+.filt-btn {
+  padding: 0 14px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--t3);
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  border-right: 1px solid var(--line);
+  transition: all 0.13s;
+  height: 38px;
+}
+.filt-btn:last-child { border-right: none; }
+.filt-btn:hover { color: var(--t1); background: rgba(255,255,255,0.03); }
+.filt-btn.on { color: var(--amber); background: var(--amber-d); }
+
+.filter-strip-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.fs-btn {
+  padding: 0 14px;
+  height: 38px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--t3);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-left: 1px solid var(--line2);
+  transition: all 0.13s;
+}
+.fs-btn:hover { color: var(--amber); }
+
+/* ─── TABLE ─── */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  flex: 1;
+}
+
+.data-table thead tr {
+  background: var(--p2);
+  border-bottom: 1px solid var(--line2);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.data-table thead th {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--t3);
+  padding: 8px 12px;
+  text-align: left;
+  white-space: nowrap;
+  border-right: 1px solid var(--line);
+  cursor: pointer;
+  user-select: none;
+}
+.data-table thead th:hover { color: var(--t2); }
+.data-table thead th:last-child { border-right: none; }
+
+.data-table tbody tr { border-bottom: 1px solid var(--line); cursor: pointer; transition: background 0.1s; }
+.data-table tbody tr:hover { background: rgba(255,255,255,0.025); }
+
+.data-table tbody td {
+  padding: 7px 12px;
+  border-right: 1px solid var(--line);
+  white-space: nowrap;
+}
+.data-table tbody td:last-child { border-right: none; }
+
+/* AP rows */
+tr.row-ap {
+  background: rgba(232,146,26,0.04);
+  border-left: 2px solid var(--amber);
+}
+
+/* CLIENT rows */
+tr.row-client {
+  background: transparent;
+  border-left: 2px solid var(--line2);
+}
+tr.row-client.hidden { display: none; }
+
+.cell-type {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toggle-arrow {
+  font-size: 10px;
+  color: var(--amber);
+  cursor: pointer;
+  display: inline-block;
+  transition: transform 0.15s;
+  user-select: none;
+  width: 12px;
+  text-align: center;
+}
+.toggle-arrow.closed { transform: rotate(-90deg); }
+
+.type-tag {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  padding: 1px 5px;
+  border: 1px solid;
+}
+.type-tag.ap     { color: var(--amber); border-color: rgba(232,146,26,0.5); }
+.type-tag.client { color: var(--t2);    border-color: var(--line2); padding-left: 20px; }
+
+.cell-mac { font-family: var(--mono); font-size: 10px; color: var(--t2); letter-spacing: 0.5px; }
+
+.cell-ssid { font-family: var(--mono); font-size: 11px; color: var(--t1); font-weight: 500; }
+.cell-ssid.empty { color: var(--t3); }
+
+.cell-parent { font-family: var(--mono); font-size: 10px; color: var(--t3); }
+
+/* RSSI with bars */
+.rssi-wrap { display: flex; align-items: center; gap: 6px; }
+.rssi-bars { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
+.rssi-bar { width: 3px; background: var(--line2); }
+.rssi-bar.b1 { height: 3px; }
+.rssi-bar.b2 { height: 6px; }
+.rssi-bar.b3 { height: 9px; }
+.rssi-bar.b4 { height: 12px; }
+.rssi-bar.lit { background: var(--green); }
+.rssi-bar.lit-w { background: var(--amber); }
+.rssi-bar.lit-r { background: var(--red); }
+.rssi-val { font-family: var(--mono); font-size: 10px; color: var(--t2); min-width: 26px; }
+
+.cell-num { font-family: var(--mono); font-size: 11px; color: var(--t2); text-align: right; }
+
+/* Security badges */
+.sec {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  padding: 1px 5px;
+  border: 1px solid;
+  display: inline-block;
+}
+.sec.open { color: var(--red);   border-color: rgba(255,45,66,0.5);  background: var(--red-d); }
+.sec.wep  { color: var(--wep-c); border-color: rgba(255,107,43,0.5); background: rgba(255,107,43,0.1); }
+.sec.wpa  { color: var(--amber); border-color: rgba(232,146,26,0.5); background: var(--amber-d); }
+.sec.wpa2 { color: var(--amber-b); border-color: rgba(255,179,64,0.4); background: rgba(255,179,64,0.08); }
+.sec.wpa3 { color: var(--green); border-color: rgba(45,255,138,0.4); background: var(--green-d); }
+.sec.unkn { color: var(--t3);   border-color: var(--line2); }
+
+.cell-vendor { font-family: var(--mono); font-size: 10px; color: var(--t2); max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
+.cell-time { font-family: var(--mono); font-size: 10px; color: var(--t3); }
+
+/* ─── PAGINATION ─── */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  border-top: 1px solid var(--line2);
+  background: var(--p1);
+  flex-shrink: 0;
+}
+
+.pg-info { font-family: var(--mono); font-size: 10px; color: var(--t3); letter-spacing: 1px; text-transform: uppercase; }
+.pg-info span { color: var(--amber); }
+
+.pg-controls { display: flex; gap: 0; align-items: center; }
+.pg-btn {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 4px 10px;
+  border: 1px solid var(--line2);
+  background: transparent;
+  color: var(--t3);
+  cursor: pointer;
+  letter-spacing: 1px;
+  margin-left: -1px;
+  transition: all 0.12s;
+}
+.pg-btn:hover { color: var(--amber); border-color: var(--amber); z-index: 1; }
+.pg-btn.active { color: var(--amber); background: var(--amber-d); border-color: var(--amber); z-index: 1; }
+
+.pg-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--t3);
+}
+.pg-size select {
+  background: var(--p2);
+  border: 1px solid var(--line2);
+  color: var(--t2);
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 3px 6px;
+  outline: none;
+}
+
+/* ─── GEO-PLOT ─── */
+.geo-layout {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 0;
+  height: 100%;
+}
+
+.geo-canvas-wrap {
+  position: relative;
+  background: #060609;
+  border-right: 1px solid var(--line2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#radar-canvas { display: block; }
+
+.geo-coords {
+  position: absolute;
+  bottom: 12px;
+  left: 16px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: rgba(45,255,138,0.5);
+  letter-spacing: 1px;
+}
+
+.geo-panel {
+  background: var(--p1);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.geo-panel-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line2);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.geo-device-list { flex: 1; overflow-y: auto; }
+
+.geo-device-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.geo-device-row:hover { background: rgba(255,255,255,0.03); }
+
+.geo-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.geo-dev-info { flex: 1; min-width: 0; }
+.geo-dev-name { font-size: 12px; font-weight: 600; color: var(--t1); letter-spacing: 0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.geo-dev-mac  { font-family: var(--mono); font-size: 9px; color: var(--t3); margin-top: 2px; }
+.geo-dev-rssi { font-family: var(--mono); font-size: 10px; color: var(--t2); flex-shrink: 0; }
+
+/* ─── WATCHLIST ─── */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line2);
+  background: var(--p1);
+  flex-shrink: 0;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.btn-add {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 16px;
+  border: 1px solid var(--amber);
+  background: var(--amber-d);
+  color: var(--amber);
+  font-family: var(--ui);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.13s;
+}
+.btn-add:hover { background: rgba(232,146,26,0.2); }
+
+.wl-group { border-bottom: 1px solid var(--line2); }
+
+.wl-group-label {
+  padding: 8px 20px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--t3);
+  background: var(--p2);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wl-group-label::before,
+.wl-group-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line2);
+}
+
+/* ─── BT TABLE ─── */
+.bt-table { width: 100%; border-collapse: collapse; }
+.bt-table thead th {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--t3);
+  padding: 8px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--line2);
+  background: var(--p2);
+  border-right: 1px solid var(--line);
+  white-space: nowrap;
+}
+.bt-table thead th:last-child { border-right: none; }
+.bt-table tbody tr { border-bottom: 1px solid var(--line); cursor: pointer; transition: background 0.1s; }
+.bt-table tbody tr:hover { background: rgba(61,158,255,0.04); }
+.bt-table tbody td { padding: 9px 14px; border-right: 1px solid var(--line); font-size: 12px; }
+.bt-table tbody td:last-child { border-right: none; }
+.bt-row-a { border-left: 2px solid var(--blue); }
+.bt-class {
+  font-family: var(--mono);
+  font-size: 9px;
+  padding: 1px 5px;
+  border: 1px solid rgba(61,158,255,0.4);
+  color: var(--blue);
+  background: rgba(61,158,255,0.08);
+  display: inline-block;
+}
+
+/* ─── SYS-CONFIG ─── */
+.config-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--line2);
+  flex: 1;
+}
+
+.config-panel {
+  background: var(--bg);
+  padding: 24px;
+}
+
+.cfg-title {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin-bottom: 18px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line2);
+}
+
+.cfg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.cfg-key {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--t3);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.cfg-val { font-family: var(--mono); font-size: 11px; color: var(--t1); }
+
+.cfg-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.toggle-track {
+  width: 34px; height: 18px;
+  border: 1px solid var(--line2);
+  border-radius: 9px;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+  background: var(--p2);
+}
+.toggle-track.on { background: rgba(232,146,26,0.25); border-color: var(--amber); }
+
+.toggle-thumb {
+  position: absolute;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  top: 3px; left: 3px;
+  background: var(--t3);
+  transition: all 0.2s;
+}
+.toggle-track.on .toggle-thumb { left: 19px; background: var(--amber); }
+
+.cfg-select {
+  background: var(--p2);
+  border: 1px solid var(--line2);
+  color: var(--t2);
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 3px 8px;
+  outline: none;
+}
+
+/* ─── MODAL ─── */
+.modal-ov {
+  position: fixed; inset: 0;
+  background: rgba(9,8,13,0.9);
+  z-index: 500;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(2px);
+}
+.modal-ov.open { display: flex; }
+.modal-box {
+  background: var(--p2);
+  border: 1px solid var(--line2);
+  width: 420px;
+  max-width: 94vw;
+  border-top: 2px solid var(--amber);
+}
+.modal-head {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line2);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.modal-body { padding: 20px; }
+.form-row { margin-bottom: 14px; }
+.form-lbl { display: block; font-family: var(--mono); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--t3); margin-bottom: 5px; }
+.form-in {
+  width: 100%;
+  background: var(--p1);
+  border: 1px solid var(--line2);
+  color: var(--t1);
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 8px 10px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.form-in:focus { border-color: var(--amber); }
+.form-sel { width: 100%; background: var(--p1); border: 1px solid var(--line2); color: var(--t2); font-family: var(--mono); font-size: 11px; padding: 8px 10px; outline: none; appearance: none; }
+.modal-foot { display: flex; gap: 0; border-top: 1px solid var(--line2); }
+.modal-btn {
+  flex: 1;
+  padding: 12px;
+  font-family: var(--ui);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: none;
+  border-right: 1px solid var(--line2);
+  transition: background 0.13s;
+}
+.modal-btn:last-child { border-right: none; }
+.modal-btn.cancel { background: var(--p1); color: var(--t3); }
+.modal-btn.cancel:hover { color: var(--t1); }
+.modal-btn.confirm { background: var(--amber-d); color: var(--amber); }
+.modal-btn.confirm:hover { background: rgba(232,146,26,0.2); }
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: var(--p1); }
+::-webkit-scrollbar-thumb { background: var(--line2); }
+
+/* ─── UTIL ─── */
+.flex-center { display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ TOPBAR -->
+<header class="topbar">
+  <div class="logo-block">
+    <div class="logo-name">Wi-Fi Tracker</div>
+    <div class="logo-sub">SIGINT · v4.2.1</div>
+  </div>
+
+  <div class="sensor-pills">
+    <div class="sensor-pill">
+      <div class="led on"></div>
+      <div>
+        <div class="pill-label">RF-WiFi</div>
+        <div class="pill-status">ACTIVE</div>
+      </div>
+      <button class="pill-halt">HALT</button>
+    </div>
+    <div class="sensor-pill">
+      <div class="led on"></div>
+      <div>
+        <div class="pill-label">BT-SIGINT</div>
+        <div class="pill-status">ACTIVE</div>
+      </div>
+      <button class="pill-halt">HALT</button>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric m-cyan">
+      <div class="metric-val" id="m-aps">103</div>
+      <div class="metric-lbl">Access Points</div>
+    </div>
+    <div class="metric m-cyan">
+      <div class="metric-val" id="m-cli">156</div>
+      <div class="metric-lbl">Clients</div>
+    </div>
+    <div class="metric m-threat">
+      <div class="metric-val" id="m-thr">250</div>
+      <div class="metric-lbl">Threats</div>
+    </div>
+    <div class="metric m-target">
+      <div class="metric-val">0</div>
+      <div class="metric-lbl">Targets</div>
+    </div>
+    <div class="metric m-bt">
+      <div class="metric-val">38</div>
+      <div class="metric-lbl">BT Devices</div>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <div class="clock" id="clock">12:14:18</div>
+    <div class="session-info">SESSION <span id="sess-timer">00:01:38</span> · LINK <span>UP</span></div>
+  </div>
+</header>
+
+<!-- ══════════════════ ALERT BAND -->
+<div class="alert-band">
+  <div class="alert-chip crit">▲ 52 Weak Crypto APs</div>
+  <div class="alert-chip warn">◉ 103 Unknown Nodes</div>
+  <div class="alert-chip info">◈ 95 New Contacts</div>
+  <div class="alert-band-right">
+    <span>SCAN RANGE: 100m</span>
+    <span style="color:var(--line2)">|</span>
+    <span>CH: 1–13 · 36–165</span>
+    <span style="color:var(--line2)">|</span>
+    <span>SHOWING <span style="color:var(--amber)">1–20</span> OF 203</span>
+  </div>
+</div>
+
+<!-- ══════════════════ TABS -->
+<nav class="tabs">
+  <div class="tab active" onclick="switchTab('rfwifi',this)">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0114.08 0"/><path d="M1.42 9a16 16 0 0121.16 0"/><path d="M8.53 16.11a6 6 0 016.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+    RF-WiFi
+  </div>
+  <div class="tab" onclick="switchTab('btsigint',this)">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
+    BT-SIGINT
+  </div>
+  <div class="tab" onclick="switchTab('geoplot',this)">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+    GEO-PLOT
+  </div>
+  <div class="tab" onclick="switchTab('watchlist',this)">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
+    Watchlist
+  </div>
+  <div class="tab" onclick="switchTab('syscfg',this)">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/></svg>
+    SYS-CONFIG
+  </div>
+</nav>
+
+<!-- ══════════════════ CONTENT -->
+<div class="content">
+
+<!-- ── RF-WIFI VIEW ── -->
+<div id="view-rfwifi" class="view active">
+  <div class="filter-strip">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input class="search-in" placeholder="Search MAC, SSID, Vendor…" oninput="filterTable(this.value)">
+    </div>
+    <div class="filter-group">
+      <button class="filt-btn on"   onclick="fType('all',this)">All</button>
+      <button class="filt-btn"      onclick="fType('ap',this)">AP</button>
+      <button class="filt-btn"      onclick="fType('client',this)">Client</button>
+    </div>
+    <div class="filter-group">
+      <button class="filt-btn" onclick="fSec('open',this)" style="color:var(--red)">OPEN</button>
+      <button class="filt-btn" onclick="fSec('wep',this)"  style="color:var(--wep-c)">WEP</button>
+      <button class="filt-btn" onclick="fSec('wpa',this)"  style="color:var(--amber)">WPA</button>
+      <button class="filt-btn" onclick="fSec('wpa2',this)" style="color:var(--amber-b)">WPA2</button>
+      <button class="filt-btn" onclick="fSec('wpa3',this)" style="color:var(--green)">WPA3</button>
+      <button class="filt-btn" onclick="fSec('unkn',this)">UNKN</button>
+    </div>
+    <div class="filter-strip-right">
+      <button class="fs-btn">Whitelist</button>
+      <button class="fs-btn">Blacklist</button>
+      <button class="fs-btn">Export ↓</button>
+      <button class="fs-btn">⋮</button>
+    </div>
+  </div>
+
+  <div style="overflow-x:auto;flex:1;">
+  <table class="data-table" id="main-table">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>#</th>
+        <th>MAC Address</th>
+        <th>SSID</th>
+        <th>Parent</th>
+        <th>RSSI</th>
+        <th>CH</th>
+        <th>BW</th>
+        <th>Security</th>
+        <th>Vendor</th>
+        <th>Time</th>
+      </tr>
+    </thead>
+    <tbody id="table-body">
+      <!-- AP: IoT_1413 -->
+      <tr class="row-ap" onclick="toggleClients('grp1',this)">
+        <td><div class="cell-type"><span class="toggle-arrow" id="arr-grp1">▼</span><span class="type-tag ap">AP</span></div></td>
+        <td class="cell-num">1</td>
+        <td class="cell-mac">70:8B:78:31:E3:4A</td>
+        <td class="cell-ssid">IoT_1413</td>
+        <td class="cell-parent">—</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit"></span><span class="rssi-bar b2 lit"></span><span class="rssi-bar b3 lit"></span><span class="rssi-bar b4 lit"></span></div><span class="rssi-val">-56</span></div></td>
+        <td class="cell-num">6</td><td class="cell-num">80</td>
+        <td><span class="sec wpa">WPA</span></td>
+        <td class="cell-vendor">CityGrowte…</td>
+        <td class="cell-time">11:37:00</td>
+      </tr>
+      <tr class="row-client" data-grp="grp1">
+        <td><div class="cell-type"><span class="toggle-arrow" style="visibility:hidden">▼</span><span class="type-tag client">CLI</span></div></td>
+        <td class="cell-num">2</td>
+        <td class="cell-mac">24:A1:0D:F1:DE:C2</td>
+        <td class="cell-ssid empty">—</td>
+        <td class="cell-parent">EC:98:C1:E5:D4…</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-w"></span><span class="rssi-bar b2 lit-w"></span><span class="rssi-bar b3 lit-w"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-63</span></div></td>
+        <td class="cell-num">157</td><td class="cell-num">160</td>
+        <td><span class="sec unkn">UNKN</span></td>
+        <td class="cell-vendor">IoT_4939</td>
+        <td class="cell-time">12:14:18</td>
+      </tr>
+      <tr class="row-client" data-grp="grp1">
+        <td><div class="cell-type"><span class="toggle-arrow" style="visibility:hidden">▼</span><span class="type-tag client">CLI</span></div></td>
+        <td class="cell-num">—</td>
+        <td class="cell-mac">EC:C1:AB:14:11:F3</td>
+        <td class="cell-ssid empty">—</td>
+        <td class="cell-parent">C8:77:8B:F0:59…</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit"></span><span class="rssi-bar b2 lit"></span><span class="rssi-bar b3 lit"></span><span class="rssi-bar b4 lit"></span></div><span class="rssi-val">-33</span></div></td>
+        <td class="cell-num">161</td><td class="cell-num">160</td>
+        <td><span class="sec unkn">UNKN</span></td>
+        <td class="cell-vendor">GuangzhouS…</td>
+        <td class="cell-time">12:14:18</td>
+      </tr>
+
+      <!-- AP: WiFi_1981 -->
+      <tr class="row-ap" onclick="toggleClients('grp2',this)">
+        <td><div class="cell-type"><span class="toggle-arrow" id="arr-grp2">▼</span><span class="type-tag ap">AP</span></div></td>
+        <td class="cell-num">2</td>
+        <td class="cell-mac">00:0A:67:F7:4A:E1</td>
+        <td class="cell-ssid">WiFi_1981</td>
+        <td class="cell-parent">—</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit"></span><span class="rssi-bar b2 lit"></span><span class="rssi-bar b3 lit"></span><span class="rssi-bar b4 lit"></span></div><span class="rssi-val">-41</span></div></td>
+        <td class="cell-num">161</td><td class="cell-num">20</td>
+        <td><span class="sec wpa">WPA</span></td>
+        <td class="cell-vendor">OngCorp</td>
+        <td class="cell-time">12:14:18</td>
+      </tr>
+      <tr class="row-client" data-grp="grp2">
+        <td><div class="cell-type"><span class="toggle-arrow" style="visibility:hidden">▼</span><span class="type-tag client">CLI</span></div></td>
+        <td class="cell-num">1</td>
+        <td class="cell-mac">24:64:9F:8C:2C:D0</td>
+        <td class="cell-ssid">WiFi_1981</td>
+        <td class="cell-parent">00:0A:67:F7:4A…</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-r"></span><span class="rssi-bar b2"></span><span class="rssi-bar b3"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-82</span></div></td>
+        <td class="cell-num">161</td><td class="cell-num">20</td>
+        <td></td>
+        <td class="cell-vendor">HuaweiDevi…</td>
+        <td class="cell-time">12:14:08</td>
+      </tr>
+      <tr class="row-client" data-grp="grp2">
+        <td><div class="cell-type"><span class="toggle-arrow" style="visibility:hidden">▼</span><span class="type-tag client">CLI</span></div></td>
+        <td class="cell-num">2</td>
+        <td class="cell-mac">00:1D:1C:02:38:A5</td>
+        <td class="cell-ssid empty">—</td>
+        <td class="cell-parent">00:0A:67:F7:4A…</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-w"></span><span class="rssi-bar b2 lit-w"></span><span class="rssi-bar b3"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-52</span></div></td>
+        <td class="cell-num">161</td><td class="cell-num">160</td>
+        <td></td>
+        <td class="cell-vendor">Gennet</td>
+        <td class="cell-time">12:13:58</td>
+      </tr>
+
+      <!-- AP: Network_22 (UNKNOWN security) -->
+      <tr class="row-ap" style="background:rgba(255,45,66,0.06);border-left:2px solid var(--red);" onclick="toggleClients('grp3',this)">
+        <td><div class="cell-type"><span class="toggle-arrow" id="arr-grp3">▼</span><span class="type-tag ap">AP</span></div></td>
+        <td class="cell-num">—</td>
+        <td class="cell-mac">00:04:35:66:34:BA</td>
+        <td class="cell-ssid" style="color:var(--red)">Network_22…</td>
+        <td class="cell-parent">—</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-r"></span><span class="rssi-bar b2"></span><span class="rssi-bar b3"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-82</span></div></td>
+        <td class="cell-num">40</td><td class="cell-num">20</td>
+        <td><span class="sec unkn">UNKN</span></td>
+        <td class="cell-vendor">InfiNet</td>
+        <td class="cell-time">12:14:00</td>
+      </tr>
+      <tr class="row-client" data-grp="grp3">
+        <td><div class="cell-type"><span class="toggle-arrow" style="visibility:hidden">▼</span><span class="type-tag client">CLI</span></div></td>
+        <td class="cell-num">—</td>
+        <td class="cell-mac">00:09:7A:A2:43:F1</td>
+        <td class="cell-ssid">Network_22…</td>
+        <td class="cell-parent">00:04:35:66:34…</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-r"></span><span class="rssi-bar b2"></span><span class="rssi-bar b3"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-85</span></div></td>
+        <td class="cell-num">40</td><td class="cell-num">20</td>
+        <td></td>
+        <td class="cell-vendor">LouisDesig…</td>
+        <td class="cell-time">12:14:18</td>
+      </tr>
+      <tr class="row-client" data-grp="grp3">
+        <td><div class="cell-type"><span class="toggle-arrow" style="visibility:hidden">▼</span><span class="type-tag client">CLI</span></div></td>
+        <td class="cell-num">—</td>
+        <td class="cell-mac">58:B4:2D:FE:B6:C9</td>
+        <td class="cell-ssid">Network_22…</td>
+        <td class="cell-parent">00:04:35:66:34…</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-w"></span><span class="rssi-bar b2 lit-w"></span><span class="rssi-bar b3"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-71</span></div></td>
+        <td class="cell-num">40</td><td class="cell-num">20</td>
+        <td></td>
+        <td class="cell-vendor">YSTenTechn…</td>
+        <td class="cell-time">12:14:11</td>
+      </tr>
+
+      <!-- AP: IoT_7039 WPA3 -->
+      <tr class="row-ap" onclick="toggleClients('grp4',this)">
+        <td><div class="cell-type"><span class="toggle-arrow" id="arr-grp4">▼</span><span class="type-tag ap">AP</span></div></td>
+        <td class="cell-num">1</td>
+        <td class="cell-mac">10:47:38:89:E0:2C</td>
+        <td class="cell-ssid">IoT_7039</td>
+        <td class="cell-parent">—</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit"></span><span class="rssi-bar b2 lit"></span><span class="rssi-bar b3 lit"></span><span class="rssi-bar b4 lit"></span></div><span class="rssi-val">-46</span></div></td>
+        <td class="cell-num">153</td><td class="cell-num">80</td>
+        <td><span class="sec wpa3">WPA3</span></td>
+        <td class="cell-vendor">NokiaShang…</td>
+        <td class="cell-time">12:14:18</td>
+      </tr>
+      <tr class="row-client" data-grp="grp4">
+        <td><div class="cell-type"><span class="toggle-arrow" style="visibility:hidden">▼</span><span class="type-tag client">CLI</span></div></td>
+        <td class="cell-num">—</td>
+        <td class="cell-mac">40:68:F9:20:F2:B1</td>
+        <td class="cell-ssid empty">—</td>
+        <td class="cell-parent">10:47:38:89:E0…</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-r"></span><span class="rssi-bar b2"></span><span class="rssi-bar b3"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-80</span></div></td>
+        <td class="cell-num">153</td><td class="cell-num">80</td>
+        <td></td>
+        <td class="cell-vendor">SuperElect…</td>
+        <td class="cell-time">12:13:58</td>
+      </tr>
+
+      <!-- AP: IoT_2707 OPEN -->
+      <tr class="row-ap" style="background:rgba(255,45,66,0.06);border-left:2px solid var(--red);" onclick="toggleClients('grp5',this)">
+        <td><div class="cell-type"><span class="toggle-arrow" id="arr-grp5">▼</span><span class="type-tag ap">AP</span></div></td>
+        <td class="cell-num">—</td>
+        <td class="cell-mac">F0:07:86:CE:2D:11</td>
+        <td class="cell-ssid" style="color:var(--red)">IoT_2707</td>
+        <td class="cell-parent">—</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit"></span><span class="rssi-bar b2 lit"></span><span class="rssi-bar b3 lit"></span><span class="rssi-bar b4 lit"></span></div><span class="rssi-val">-35</span></div></td>
+        <td class="cell-num">161</td><td class="cell-num">80</td>
+        <td><span class="sec open">OPEN</span></td>
+        <td class="cell-vendor">ShandongBi…</td>
+        <td class="cell-time">12:13:59</td>
+      </tr>
+      <tr class="row-client" data-grp="grp5">
+        <td><div class="cell-type"><span class="toggle-arrow" style="visibility:hidden">▼</span><span class="type-tag client">CLI</span></div></td>
+        <td class="cell-num">—</td>
+        <td class="cell-mac">00:04:1C:4A:39:D2</td>
+        <td class="cell-ssid empty">—</td>
+        <td class="cell-parent">F0:07:86:CE:2D…</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-w"></span><span class="rssi-bar b2 lit-w"></span><span class="rssi-bar b3"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-73</span></div></td>
+        <td class="cell-num">161</td><td class="cell-num">20</td>
+        <td></td>
+        <td class="cell-vendor">ipDialog</td>
+        <td class="cell-time">12:14:18</td>
+      </tr>
+
+      <!-- AP: Home_9360 WPA2 -->
+      <tr class="row-ap" onclick="toggleClients('grp6',this)">
+        <td><div class="cell-type"><span class="toggle-arrow" id="arr-grp6">▼</span><span class="type-tag ap">AP</span></div></td>
+        <td class="cell-num">—</td>
+        <td class="cell-mac">00:10:12:88:DA:F0</td>
+        <td class="cell-ssid">Home_9360</td>
+        <td class="cell-parent">—</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit"></span><span class="rssi-bar b2 lit"></span><span class="rssi-bar b3 lit"></span><span class="rssi-bar b4 lit"></span></div><span class="rssi-val">-42</span></div></td>
+        <td class="cell-num">44</td><td class="cell-num">160</td>
+        <td><span class="sec wpa2">WPA2</span></td>
+        <td class="cell-vendor">Processor</td>
+        <td class="cell-time">12:14:18</td>
+      </tr>
+
+      <!-- AP: Network_34 WEP -->
+      <tr class="row-ap" style="background:rgba(255,107,43,0.06);border-left:2px solid var(--wep-c);" onclick="toggleClients('grp7',this)">
+        <td><div class="cell-type"><span class="toggle-arrow" id="arr-grp7">▼</span><span class="type-tag ap">AP</span></div></td>
+        <td class="cell-num">—</td>
+        <td class="cell-mac">0C:01:DB:12:1F:A3</td>
+        <td class="cell-ssid" style="color:var(--wep-c)">Network_34…</td>
+        <td class="cell-parent">—</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit"></span><span class="rssi-bar b2 lit"></span><span class="rssi-bar b3 lit"></span><span class="rssi-bar b4 lit"></span></div><span class="rssi-val">-33</span></div></td>
+        <td class="cell-num">153</td><td class="cell-num">20</td>
+        <td><span class="sec wep">WEP</span></td>
+        <td class="cell-vendor">Infinixmob…</td>
+        <td class="cell-time">12:14:11</td>
+      </tr>
+      <tr class="row-client" data-grp="grp7">
+        <td><div class="cell-type"><span class="toggle-arrow" style="visibility:hidden">▼</span><span class="type-tag client">CLI</span></div></td>
+        <td class="cell-num">—</td>
+        <td class="cell-mac">40:98:AD:DD:1F:C2</td>
+        <td class="cell-ssid">Network_34…</td>
+        <td class="cell-parent">0C:01:DB:12:1F…</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-w"></span><span class="rssi-bar b2 lit-w"></span><span class="rssi-bar b3"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-67</span></div></td>
+        <td class="cell-num">153</td><td class="cell-num">20</td>
+        <td></td>
+        <td class="cell-vendor">Apple</td>
+        <td class="cell-time">12:14:18</td>
+      </tr>
+
+      <!-- AP: Office_5904 WPA2 -->
+      <tr class="row-ap" onclick="toggleClients('grp8',this)">
+        <td><div class="cell-type"><span class="toggle-arrow" id="arr-grp8">▼</span><span class="type-tag ap">AP</span></div></td>
+        <td class="cell-num">2</td>
+        <td class="cell-mac">10:4E:89:15:8D:B2</td>
+        <td class="cell-ssid">Office_5904</td>
+        <td class="cell-parent">—</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-w"></span><span class="rssi-bar b2 lit-w"></span><span class="rssi-bar b3"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-72</span></div></td>
+        <td class="cell-num">40</td><td class="cell-num">20</td>
+        <td><span class="sec wpa2">WPA2</span></td>
+        <td class="cell-vendor">GarminInte…</td>
+        <td class="cell-time">12:14:01</td>
+      </tr>
+      <tr class="row-client" data-grp="grp8">
+        <td><div class="cell-type"><span class="toggle-arrow" style="visibility:hidden">▼</span><span class="type-tag client">CLI</span></div></td>
+        <td class="cell-num">—</td>
+        <td class="cell-mac">00:1E:3D:C0:AC:F1</td>
+        <td class="cell-ssid">Office_5904</td>
+        <td class="cell-parent">10:4E:89:15:8D…</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-r"></span><span class="rssi-bar b2"></span><span class="rssi-bar b3"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-80</span></div></td>
+        <td class="cell-num">40</td><td class="cell-num">20</td>
+        <td></td>
+        <td class="cell-vendor">Alpsalpine</td>
+        <td class="cell-time">12:14:18</td>
+      </tr>
+      <tr class="row-client" data-grp="grp8">
+        <td><div class="cell-type"><span class="toggle-arrow" style="visibility:hidden">▼</span><span class="type-tag client">CLI</span></div></td>
+        <td class="cell-num">—</td>
+        <td class="cell-mac">3C:7A:8A:77:1D:E0</td>
+        <td class="cell-ssid">Office_5904</td>
+        <td class="cell-parent">10:4E:89:15:8D…</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit"></span><span class="rssi-bar b2 lit"></span><span class="rssi-bar b3 lit"></span><span class="rssi-bar b4 lit"></span></div><span class="rssi-val">-38</span></div></td>
+        <td class="cell-num">40</td><td class="cell-num">20</td>
+        <td></td>
+        <td class="cell-vendor">Commscope</td>
+        <td class="cell-time">12:14:15</td>
+      </tr>
+
+      <!-- AP: Home_9691 OPEN -->
+      <tr class="row-ap" style="background:rgba(255,45,66,0.06);border-left:2px solid var(--red);" onclick="toggleClients('grp9',this)">
+        <td><div class="cell-type"><span class="toggle-arrow" id="arr-grp9">▼</span><span class="type-tag ap">AP</span></div></td>
+        <td class="cell-num">—</td>
+        <td class="cell-mac">84:9D:C5:FE:10:44</td>
+        <td class="cell-ssid" style="color:var(--red)">Home_9691</td>
+        <td class="cell-parent">—</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-r"></span><span class="rssi-bar b2"></span><span class="rssi-bar b3"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-83</span></div></td>
+        <td class="cell-num">157</td><td class="cell-num">40</td>
+        <td><span class="sec open">OPEN</span></td>
+        <td class="cell-vendor">CenteraPho…</td>
+        <td class="cell-time">12:14:18</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="pagination">
+    <div class="pg-info">Showing <span>1–20</span> of <span>203</span> rows</div>
+    <div class="pg-controls">
+      <button class="pg-btn">First</button>
+      <button class="pg-btn">Prev</button>
+      <button class="pg-btn active">1</button>
+      <button class="pg-btn">2</button>
+      <button class="pg-btn">3</button>
+      <button class="pg-btn">4</button>
+      <button class="pg-btn">5</button>
+      <button class="pg-btn">Next</button>
+      <button class="pg-btn">Last</button>
+    </div>
+    <div class="pg-size">
+      Page size
+      <select><option>20</option><option>50</option><option>100</option></select>
+    </div>
+  </div>
+</div>
+
+<!-- ── BT-SIGINT VIEW ── -->
+<div id="view-btsigint" class="view">
+  <div class="filter-strip">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input class="search-in" placeholder="Search device name, MAC, class…">
+    </div>
+    <div class="filter-group">
+      <button class="filt-btn on">All</button>
+      <button class="filt-btn">Class 1</button>
+      <button class="filt-btn">Class 2</button>
+      <button class="filt-btn">BLE</button>
+    </div>
+    <div class="filter-strip-right">
+      <button class="fs-btn">Track</button>
+      <button class="fs-btn">Export ↓</button>
+    </div>
+  </div>
+  <div style="overflow-x:auto;flex:1;">
+  <table class="bt-table">
+    <thead>
+      <tr>
+        <th>Address</th>
+        <th>Device Name</th>
+        <th>Class</th>
+        <th>Type</th>
+        <th>RSSI</th>
+        <th>TX Power</th>
+        <th>Manufacturer</th>
+        <th>Services</th>
+        <th>First Seen</th>
+        <th>Last Seen</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="bt-row-a">
+        <td class="cell-mac">78:2B:46:C3:11:FE</td>
+        <td style="font-weight:600;font-family:var(--mono);font-size:11px;">Jabra-Evolve-BT</td>
+        <td><span class="bt-class">Class 2</span></td>
+        <td style="font-family:var(--mono);font-size:10px;color:var(--blue);">Audio</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-w"></span><span class="rssi-bar b2 lit-w"></span><span class="rssi-bar b3 lit-w"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-61</span></div></td>
+        <td class="cell-num">4 dBm</td>
+        <td class="cell-vendor">Jabra</td>
+        <td style="font-family:var(--mono);font-size:10px;color:var(--t3);">A2DP, HFP</td>
+        <td class="cell-time">12:05:22</td>
+        <td class="cell-time">12:14:20</td>
+      </tr>
+      <tr class="bt-row-a">
+        <td class="cell-mac">9C:58:1E:A2:44:D0</td>
+        <td style="font-weight:600;font-family:var(--mono);font-size:11px;">MacBook-Pro-9C58</td>
+        <td><span class="bt-class">Class 1</span></td>
+        <td style="font-family:var(--mono);font-size:10px;color:var(--blue);">Computer</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit"></span><span class="rssi-bar b2 lit"></span><span class="rssi-bar b3 lit"></span><span class="rssi-bar b4 lit"></span></div><span class="rssi-val">-44</span></div></td>
+        <td class="cell-num">20 dBm</td>
+        <td class="cell-vendor">Apple</td>
+        <td style="font-family:var(--mono);font-size:10px;color:var(--t3);">AirDrop, Handoff</td>
+        <td class="cell-time">12:02:30</td>
+        <td class="cell-time">12:14:21</td>
+      </tr>
+      <tr class="bt-row-a" style="background:rgba(255,45,66,0.06);border-left:2px solid var(--red);">
+        <td class="cell-mac">A1:B2:C3:D4:E5:F6</td>
+        <td style="font-weight:600;font-family:var(--mono);font-size:11px;color:var(--red);">Unknown-BT-A1B2</td>
+        <td><span class="bt-class" style="color:var(--red);border-color:rgba(255,45,66,0.4);">UNKN</span></td>
+        <td style="font-family:var(--mono);font-size:10px;color:var(--red);">Unknown</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-r"></span><span class="rssi-bar b2"></span><span class="rssi-bar b3"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-78</span></div></td>
+        <td class="cell-num">—</td>
+        <td class="cell-vendor">—</td>
+        <td style="font-family:var(--mono);font-size:10px;color:var(--t3);">—</td>
+        <td class="cell-time">12:38:14</td>
+        <td class="cell-time">12:14:22</td>
+      </tr>
+      <tr class="bt-row-a">
+        <td class="cell-mac">4C:BC:A5:5F:C1:20</td>
+        <td style="font-weight:600;font-family:var(--mono);font-size:11px;">iPhone-14-Pro</td>
+        <td><span class="bt-class">BLE</span></td>
+        <td style="font-family:var(--mono);font-size:10px;color:var(--blue);">Phone</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit"></span><span class="rssi-bar b2 lit"></span><span class="rssi-bar b3 lit"></span><span class="rssi-bar b4 lit"></span></div><span class="rssi-val">-48</span></div></td>
+        <td class="cell-num">0 dBm</td>
+        <td class="cell-vendor">Apple</td>
+        <td style="font-family:var(--mono);font-size:10px;color:var(--t3);">iBeacon, ANCS</td>
+        <td class="cell-time">12:03:11</td>
+        <td class="cell-time">12:14:20</td>
+      </tr>
+      <tr class="bt-row-a">
+        <td class="cell-mac">00:1A:7D:DA:71:15</td>
+        <td style="font-weight:600;font-family:var(--mono);font-size:11px;">SamsungGalaxy-S24</td>
+        <td><span class="bt-class">Class 2</span></td>
+        <td style="font-family:var(--mono);font-size:10px;color:var(--blue);">Phone</td>
+        <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-w"></span><span class="rssi-bar b2 lit-w"></span><span class="rssi-bar b3"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-66</span></div></td>
+        <td class="cell-num">4 dBm</td>
+        <td class="cell-vendor">Samsung</td>
+        <td style="font-family:var(--mono);font-size:10px;color:var(--t3);">SPP, OPP</td>
+        <td class="cell-time">12:44:18</td>
+        <td class="cell-time">12:14:22</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="pagination">
+    <div class="pg-info">Showing <span>1–5</span> of <span>38</span> devices</div>
+    <div class="pg-controls">
+      <button class="pg-btn active">1</button>
+      <button class="pg-btn">2</button>
+      <button class="pg-btn">Next</button>
+    </div>
+    <div class="pg-size">Page size <select><option>20</option><option>50</option></select></div>
+  </div>
+</div>
+
+<!-- ── GEO-PLOT VIEW ── -->
+<div id="view-geoplot" class="view">
+  <div class="geo-layout" style="height:100%;">
+    <div class="geo-canvas-wrap">
+      <canvas id="radar-canvas" width="700" height="600"></canvas>
+      <div class="geo-coords">
+        LAT: 22.3193° N &nbsp; LON: 114.1694° E &nbsp; ALT: 12m<br>
+        SENSOR: WFT-ALPHA-01 &nbsp; RANGE: 100m
+      </div>
+    </div>
+    <div class="geo-panel">
+      <div class="geo-panel-header">Detected Positions</div>
+      <div class="geo-device-list">
+        <div class="geo-device-row"><div class="geo-dot" style="background:var(--green)"></div><div class="geo-dev-info"><div class="geo-dev-name">IoT_1413</div><div class="geo-dev-mac">70:8B:78:31:E3:4A</div></div><div class="geo-dev-rssi">-56 dBm</div></div>
+        <div class="geo-device-row" style="background:rgba(255,45,66,0.05);"><div class="geo-dot" style="background:var(--red)"></div><div class="geo-dev-info"><div class="geo-dev-name" style="color:var(--red)">Network_22… ⚠</div><div class="geo-dev-mac">00:04:35:66:34:BA</div></div><div class="geo-dev-rssi">-82 dBm</div></div>
+        <div class="geo-device-row"><div class="geo-dot" style="background:var(--green)"></div><div class="geo-dev-info"><div class="geo-dev-name">IoT_7039</div><div class="geo-dev-mac">10:47:38:89:E0:2C</div></div><div class="geo-dev-rssi">-46 dBm</div></div>
+        <div class="geo-device-row" style="background:rgba(255,45,66,0.05);"><div class="geo-dot" style="background:var(--red)"></div><div class="geo-dev-info"><div class="geo-dev-name" style="color:var(--red)">IoT_2707 ⚠ OPEN</div><div class="geo-dev-mac">F0:07:86:CE:2D:11</div></div><div class="geo-dev-rssi">-35 dBm</div></div>
+        <div class="geo-device-row"><div class="geo-dot" style="background:var(--green)"></div><div class="geo-dev-info"><div class="geo-dev-name">Home_9360</div><div class="geo-dev-mac">00:10:12:88:DA:F0</div></div><div class="geo-dev-rssi">-42 dBm</div></div>
+        <div class="geo-device-row" style="background:rgba(255,107,43,0.05);"><div class="geo-dot" style="background:var(--wep-c)"></div><div class="geo-dev-info"><div class="geo-dev-name" style="color:var(--wep-c)">Network_34… WEP</div><div class="geo-dev-mac">0C:01:DB:12:1F:A3</div></div><div class="geo-dev-rssi">-33 dBm</div></div>
+        <div class="geo-device-row"><div class="geo-dot" style="background:var(--amber)"></div><div class="geo-dev-info"><div class="geo-dev-name">WiFi_1981</div><div class="geo-dev-mac">00:0A:67:F7:4A:E1</div></div><div class="geo-dev-rssi">-41 dBm</div></div>
+        <div class="geo-device-row"><div class="geo-dot" style="background:var(--green)"></div><div class="geo-dev-info"><div class="geo-dev-name">Office_5904</div><div class="geo-dev-mac">10:4E:89:15:8D:B2</div></div><div class="geo-dev-rssi">-72 dBm</div></div>
+        <div class="geo-device-row" style="background:rgba(255,45,66,0.05);"><div class="geo-dot" style="background:var(--red)"></div><div class="geo-dev-info"><div class="geo-dev-name" style="color:var(--red)">Home_9691 ⚠ OPEN</div><div class="geo-dev-mac">84:9D:C5:FE:10:44</div></div><div class="geo-dev-rssi">-83 dBm</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── WATCHLIST VIEW ── -->
+<div id="view-watchlist" class="view">
+  <div class="section-header">
+    <div class="section-title">Watchlist — Target Tracking</div>
+    <button class="btn-add" onclick="document.getElementById('modal-add').classList.add('open')">+ Add Target</button>
+  </div>
+
+  <div class="wl-group">
+    <div class="wl-group-label">Mission Alpha-Sweep — Active Session</div>
+    <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>Alias</th><th>MAC Address</th><th>Type</th><th>Security</th><th>RSSI</th><th>Vendor</th><th>Last Seen</th><th>Status</th><th>Notes</th><th>Actions</th></tr></thead>
+      <tbody>
+        <tr style="border-left:2px solid var(--red);background:rgba(255,45,66,0.05);">
+          <td style="font-weight:700;font-family:var(--mono);font-size:11px;color:var(--red)">Network_22 ROGUE</td>
+          <td class="cell-mac">00:04:35:66:34:BA</td>
+          <td><span class="type-tag ap">AP</span></td>
+          <td><span class="sec unkn">UNKN</span></td>
+          <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-r"></span><span class="rssi-bar b2"></span><span class="rssi-bar b3"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-82</span></div></td>
+          <td class="cell-vendor">InfiNet</td>
+          <td class="cell-time">2 min ago</td>
+          <td><span class="sec open" style="font-size:9px;">THREAT</span></td>
+          <td style="font-family:var(--mono);font-size:10px;color:var(--t3);max-width:180px;">Suspected rogue AP, UNKNOWN security</td>
+          <td>
+            <div style="display:flex;gap:4px;">
+              <button style="font-family:var(--mono);font-size:9px;padding:2px 7px;border:1px solid var(--red);color:var(--red);background:transparent;cursor:pointer;letter-spacing:1px;">DEAUTH</button>
+              <button style="font-family:var(--mono);font-size:9px;padding:2px 7px;border:1px solid var(--line2);color:var(--t3);background:transparent;cursor:pointer;letter-spacing:1px;">EDIT</button>
+            </div>
+          </td>
+        </tr>
+        <tr style="border-left:2px solid var(--wep-c);background:rgba(255,107,43,0.05);">
+          <td style="font-weight:700;font-family:var(--mono);font-size:11px;color:var(--wep-c)">WEP Network_34</td>
+          <td class="cell-mac">0C:01:DB:12:1F:A3</td>
+          <td><span class="type-tag ap">AP</span></td>
+          <td><span class="sec wep">WEP</span></td>
+          <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit"></span><span class="rssi-bar b2 lit"></span><span class="rssi-bar b3 lit"></span><span class="rssi-bar b4 lit"></span></div><span class="rssi-val">-33</span></div></td>
+          <td class="cell-vendor">Infinixmob…</td>
+          <td class="cell-time">Active</td>
+          <td><span class="sec wep" style="font-size:9px;">HIGH</span></td>
+          <td style="font-family:var(--mono);font-size:10px;color:var(--t3);max-width:180px;">Legacy WEP encryption — weak crypto</td>
+          <td><div style="display:flex;gap:4px;"><button style="font-family:var(--mono);font-size:9px;padding:2px 7px;border:1px solid var(--wep-c);color:var(--wep-c);background:transparent;cursor:pointer;letter-spacing:1px;">DEAUTH</button><button style="font-family:var(--mono);font-size:9px;padding:2px 7px;border:1px solid var(--line2);color:var(--t3);background:transparent;cursor:pointer;letter-spacing:1px;">EDIT</button></div></td>
+        </tr>
+        <tr style="border-left:2px solid var(--amber);">
+          <td style="font-weight:700;font-family:var(--mono);font-size:11px;color:var(--amber)">Unknown BT A1B2</td>
+          <td class="cell-mac">A1:B2:C3:D4:E5:F6</td>
+          <td><span class="bt-class">BT</span></td>
+          <td>—</td>
+          <td><div class="rssi-wrap"><div class="rssi-bars"><span class="rssi-bar b1 lit-r"></span><span class="rssi-bar b2"></span><span class="rssi-bar b3"></span><span class="rssi-bar b4"></span></div><span class="rssi-val">-78</span></div></td>
+          <td class="cell-vendor">—</td>
+          <td class="cell-time">38 min ago</td>
+          <td><span class="sec wpa" style="font-size:9px;">MEDIUM</span></td>
+          <td style="font-family:var(--mono);font-size:10px;color:var(--t3);max-width:180px;">Unidentified BT peripheral</td>
+          <td><div style="display:flex;gap:4px;"><button style="font-family:var(--mono);font-size:9px;padding:2px 7px;border:1px solid var(--amber);color:var(--amber);background:transparent;cursor:pointer;letter-spacing:1px;">TRACK</button><button style="font-family:var(--mono);font-size:9px;padding:2px 7px;border:1px solid var(--line2);color:var(--t3);background:transparent;cursor:pointer;letter-spacing:1px;">EDIT</button></div></td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<!-- ── SYS-CONFIG VIEW ── -->
+<div id="view-syscfg" class="view">
+  <div class="section-header">
+    <div class="section-title">System Configuration</div>
+  </div>
+  <div class="config-grid">
+    <div class="config-panel">
+      <div class="cfg-title">RF-WiFi Sensor</div>
+      <div class="cfg-row"><span class="cfg-key">Frequency Range</span><span class="cfg-val" style="color:var(--amber)">2.4 GHz + 5 GHz</span></div>
+      <div class="cfg-row"><span class="cfg-key">Channel Scan Mode</span><select class="cfg-select"><option>All Channels</option><option>2.4 GHz Only</option><option>5 GHz Only</option></select></div>
+      <div class="cfg-row"><span class="cfg-key">Dwell Time (ms)</span><input class="form-in" style="width:80px;padding:3px 7px;" value="100"></div>
+      <div class="cfg-row"><span class="cfg-key">Operating Range</span><span class="cfg-val">~100m</span></div>
+      <div class="cfg-row"><span class="cfg-key">Incognito Mode</span><div class="cfg-toggle"><div class="toggle-track on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div></div></div>
+      <div class="cfg-row"><span class="cfg-key">Auto-Whitelist Known APs</span><div class="cfg-toggle"><div class="toggle-track" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div></div></div>
+      <div class="cfg-row"><span class="cfg-key">Deauth on Blacklist Match</span><div class="cfg-toggle"><div class="toggle-track on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div></div></div>
+      <div class="cfg-row"><span class="cfg-key">Sensor Model</span><span class="cfg-val" style="color:var(--t3)">WFT-ALPHA-01</span></div>
+      <div class="cfg-row"><span class="cfg-key">Firmware</span><span class="cfg-val" style="color:var(--t3)">v4.2.1-stable</span></div>
+    </div>
+    <div class="config-panel">
+      <div class="cfg-title">BT-SIGINT Module</div>
+      <div class="cfg-row"><span class="cfg-key">BT Classes</span><span class="cfg-val" style="color:var(--blue)">All Classes + BLE</span></div>
+      <div class="cfg-row"><span class="cfg-key">Scan Interval (ms)</span><input class="form-in" style="width:80px;padding:3px 7px;" value="500"></div>
+      <div class="cfg-row"><span class="cfg-key">BLE Advertisement Capture</span><div class="cfg-toggle"><div class="toggle-track on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div></div></div>
+      <div class="cfg-row"><span class="cfg-key">Unknown Device Alert</span><div class="cfg-toggle"><div class="toggle-track on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div></div></div>
+      <div class="cfg-row"><span class="cfg-key">Module</span><span class="cfg-val" style="color:var(--t3)">WFT-BRAVO-02</span></div>
+    </div>
+    <div class="config-panel">
+      <div class="cfg-title">Display &amp; Export</div>
+      <div class="cfg-row"><span class="cfg-key">Timezone</span><select class="cfg-select"><option>UTC+8 (HKT)</option><option>UTC+0</option><option>UTC-5</option></select></div>
+      <div class="cfg-row"><span class="cfg-key">Date Format</span><select class="cfg-select"><option>HH:MM:SS</option><option>12-hour</option></select></div>
+      <div class="cfg-row"><span class="cfg-key">Page Size Default</span><select class="cfg-select"><option>20</option><option>50</option><option>100</option></select></div>
+      <div class="cfg-row"><span class="cfg-key">Export Format</span><select class="cfg-select"><option>CSV</option><option>JSON</option><option>PDF</option></select></div>
+      <div class="cfg-row"><span class="cfg-key">Auto-Export on Session End</span><div class="cfg-toggle"><div class="toggle-track" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div></div></div>
+    </div>
+    <div class="config-panel">
+      <div class="cfg-title">System &amp; Alerts</div>
+      <div class="cfg-row"><span class="cfg-key">Alert: Weak Crypto</span><div class="cfg-toggle"><div class="toggle-track on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div></div></div>
+      <div class="cfg-row"><span class="cfg-key">Alert: Unknown Node</span><div class="cfg-toggle"><div class="toggle-track on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div></div></div>
+      <div class="cfg-row"><span class="cfg-key">Alert: Open AP</span><div class="cfg-toggle"><div class="toggle-track on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div></div></div>
+      <div class="cfg-row"><span class="cfg-key">Alert Sound</span><div class="cfg-toggle"><div class="toggle-track" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div></div></div>
+      <div class="cfg-row"><span class="cfg-key">Database Auto-Update</span><div class="cfg-toggle"><div class="toggle-track on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div></div></div>
+      <div class="cfg-row"><span class="cfg-key">GPS Module</span><span class="cfg-val" style="color:var(--green)">Connected</span></div>
+      <div class="cfg-row"><span class="cfg-key">Android AP Scanner</span><div class="cfg-toggle"><div class="toggle-track on" onclick="this.classList.toggle('on')"><div class="toggle-thumb"></div></div></div></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end .content -->
+
+<!-- MODAL: Add Target -->
+<div class="modal-ov" id="modal-add">
+  <div class="modal-box">
+    <div class="modal-head">Add Watchlist Target</div>
+    <div class="modal-body">
+      <div class="form-row"><label class="form-lbl">Alias / Label</label><input class="form-in" placeholder="e.g. Rogue-AP-Floor3"></div>
+      <div class="form-row"><label class="form-lbl">MAC Address</label><input class="form-in" placeholder="AA:BB:CC:DD:EE:FF" style="font-family:var(--mono)"></div>
+      <div class="form-row"><label class="form-lbl">Device Type</label><select class="form-sel"><option>Access Point (AP)</option><option>Client (Wi-Fi)</option><option>Bluetooth</option></select></div>
+      <div class="form-row"><label class="form-lbl">Threat Level</label><select class="form-sel"><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></div>
+      <div class="form-row"><label class="form-lbl">Notes</label><input class="form-in" placeholder="Optional notes"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="modal-btn cancel" onclick="document.getElementById('modal-add').classList.remove('open')">Cancel</button>
+      <button class="modal-btn confirm" onclick="document.getElementById('modal-add').classList.remove('open')">Add Target</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── TAB SWITCHING
+function switchTab(id, el) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  el.classList.add('active');
+  if (id === 'geoplot') drawRadar();
+}
+
+// ── CLOCK + SESSION TIMER
+let secs = 98;
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    String(now.getHours()).padStart(2,'0') + ':' +
+    String(now.getMinutes()).padStart(2,'0') + ':' +
+    String(now.getSeconds()).padStart(2,'0');
+  secs++;
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  document.getElementById('sess-timer').textContent =
+    String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+}
+setInterval(updateClock, 1000);
+
+// ── AP TOGGLE
+function toggleClients(grp, row) {
+  const arrow = document.getElementById('arr-' + grp);
+  const clients = document.querySelectorAll('[data-grp="' + grp + '"]');
+  const isOpen = arrow && !arrow.classList.contains('closed');
+  if (arrow) arrow.classList.toggle('closed');
+  clients.forEach(c => c.classList.toggle('hidden'));
+}
+
+// ── TABLE FILTER
+function filterTable(q) {
+  const val = q.toLowerCase();
+  document.querySelectorAll('#table-body tr').forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(val) ? '' : 'none';
+  });
+}
+
+// ── FILTER BUTTONS
+function fType(type, btn) {
+  document.querySelectorAll('.filter-group .filt-btn').forEach(b => {
+    if (['All','AP','Client'].includes(b.textContent)) b.classList.remove('on');
+  });
+  btn.classList.add('on');
+}
+function fSec(sec, btn) { btn.classList.toggle('on'); }
+
+// ── RADAR / GEO-PLOT
+let radarAngle = 0;
+let radarAnim = null;
+
+const DEVICES = [
+  { name: 'IoT_1413',    rssi: -56, angle: 30,  color: '#2dff8a', threat: false },
+  { name: 'IoT_7039',    rssi: -46, angle: 80,  color: '#2dff8a', threat: false },
+  { name: 'Network_22',  rssi: -82, angle: 140, color: '#ff2d42', threat: true  },
+  { name: 'IoT_2707',    rssi: -35, angle: 200, color: '#ff2d42', threat: true  },
+  { name: 'WiFi_1981',   rssi: -41, angle: 250, color: '#e8921a', threat: false },
+  { name: 'Home_9360',   rssi: -42, angle: 300, color: '#2dff8a', threat: false },
+  { name: 'Network_34',  rssi: -33, angle: 170, color: '#ff6b2b', threat: true  },
+  { name: 'Office_5904', rssi: -72, angle: 50,  color: '#e8921a', threat: false },
+  { name: 'Home_9691',   rssi: -83, angle: 330, color: '#ff2d42', threat: true  },
+];
+
+function rssiToRadius(rssi, maxR) {
+  const db = Math.abs(rssi);
+  const minDb = 30, maxDb = 90;
+  const t = (db - minDb) / (maxDb - minDb);
+  return t * maxR * 0.9 + maxR * 0.05;
+}
+
+function drawRadar() {
+  if (radarAnim) cancelAnimationFrame(radarAnim);
+  const canvas = document.getElementById('radar-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.parentElement.clientWidth;
+  const H = canvas.parentElement.clientHeight;
+  canvas.width = W; canvas.height = H;
+  const cx = W / 2, cy = H / 2;
+  const maxR = Math.min(W, H) * 0.42;
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Background
+    ctx.fillStyle = '#060609';
+    ctx.fillRect(0, 0, W, H);
+
+    // Range rings
+    const ringColors = ['rgba(45,255,138,0.08)', 'rgba(45,255,138,0.06)', 'rgba(45,255,138,0.04)', 'rgba(45,255,138,0.03)'];
+    [1, 0.75, 0.5, 0.25].forEach((r, i) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, maxR * r, 0, Math.PI * 2);
+      ctx.strokeStyle = ringColors[i];
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      // Range label
+      ctx.fillStyle = 'rgba(45,255,138,0.3)';
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillText(Math.round(100 * r) + 'm', cx + maxR * r + 3, cy - 3);
+    });
+
+    // Cross hairs
+    ctx.strokeStyle = 'rgba(45,255,138,0.08)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 8]);
+    ctx.beginPath(); ctx.moveTo(cx - maxR * 1.1, cy); ctx.lineTo(cx + maxR * 1.1, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy - maxR * 1.1); ctx.lineTo(cx, cy + maxR * 1.1); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Cardinal labels
+    ctx.fillStyle = 'rgba(45,255,138,0.5)';
+    ctx.font = 'bold 11px JetBrains Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('N', cx, cy - maxR - 10);
+    ctx.fillText('S', cx, cy + maxR + 18);
+    ctx.textAlign = 'left';
+    ctx.fillText('E', cx + maxR + 8, cy + 4);
+    ctx.textAlign = 'right';
+    ctx.fillText('W', cx - maxR - 8, cy + 4);
+    ctx.textAlign = 'left';
+
+    // Sweep gradient
+    const sweep = radarAngle * Math.PI / 180;
+    const sweepGrad = ctx.createConicalGradient ? null : null;
+    // Draw sweep as a filled arc sector
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, maxR, sweep - 0.4, sweep, false);
+    ctx.closePath();
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, maxR);
+    g.addColorStop(0, 'rgba(45,255,138,0)');
+    g.addColorStop(1, 'rgba(45,255,138,0.18)');
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // Sweep line
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(sweep) * maxR, cy + Math.sin(sweep) * maxR);
+    ctx.strokeStyle = 'rgba(45,255,138,0.8)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Center dot
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#2dff8a';
+    ctx.fill();
+
+    // Devices
+    DEVICES.forEach(d => {
+      const rad = d.angle * Math.PI / 180;
+      const r = rssiToRadius(d.rssi, maxR);
+      const x = cx + Math.cos(rad) * r;
+      const y = cy + Math.sin(rad) * r;
+
+      // Pulse ring for threats
+      if (d.threat) {
+        const pulse = (Math.sin(Date.now() / 400) * 0.5 + 0.5) * 8 + 4;
+        ctx.beginPath();
+        ctx.arc(x, y, pulse, 0, Math.PI * 2);
+        ctx.strokeStyle = d.color + '44';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Device dot
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = d.color;
+      ctx.fill();
+
+      // Label
+      ctx.fillStyle = d.color;
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillText(d.name, x + 8, y + 3);
+    });
+
+    radarAngle = (radarAngle + 1) % 360;
+    radarAnim = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// Auto-draw radar if geo-plot is default tab (it's not, but ready on switch)
+window.addEventListener('resize', () => {
+  if (document.getElementById('view-geoplot').classList.contains('active')) drawRadar();
+});
+</script>
+</body>
+</html>

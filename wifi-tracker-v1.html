@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wi-Fi Tracker — TSCM Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-deep: #05091a;
+  --bg-panel: #0b1225;
+  --bg-card: #0f1830;
+  --bg-hover: #152045;
+  --border: #1a2d52;
+  --border-bright: #253d6e;
+  --accent: #00c5f7;
+  --accent-dim: rgba(0,197,247,0.1);
+  --accent-glow: rgba(0,197,247,0.15);
+  --green: #00e5a0;
+  --red: #ff3a5c;
+  --red-dim: rgba(255,58,92,0.12);
+  --amber: #ffae00;
+  --amber-dim: rgba(255,174,0,0.12);
+  --violet: #9b8fff;
+  --text-1: #d8e8ff;
+  --text-2: #7a9bc4;
+  --text-3: #3a5a80;
+  --font-ui: 'Rajdhani', sans-serif;
+  --font-mono: 'Share Tech Mono', monospace;
+  --font-body: 'DM Sans', sans-serif;
+  --sidebar-w: 242px;
+  --topbar-h: 54px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg-deep);
+  color: var(--text-1);
+  font-family: var(--font-ui);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+}
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  width: var(--sidebar-w);
+  height: 100vh;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  left: 0; top: 0;
+  z-index: 100;
+}
+
+.sidebar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,197,247,0.012) 3px, rgba(0,197,247,0.012) 4px);
+  pointer-events: none;
+}
+
+.logo {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.logo-icon {
+  width: 34px; height: 34px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.logo-icon .ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  opacity: 0;
+  animation: radar-ping 2.4s ease-out infinite;
+}
+.logo-icon .ring:nth-child(1) { width: 34px; height: 34px; animation-delay: 0s; }
+.logo-icon .ring:nth-child(2) { width: 22px; height: 22px; animation-delay: 0.6s; }
+.logo-icon .ring:nth-child(3) { width: 12px; height: 12px; animation-delay: 1.2s; }
+.logo-icon .dot { width: 7px; height: 7px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 10px var(--accent); position: relative; z-index: 1; }
+
+@keyframes radar-ping {
+  0%   { transform: scale(0.2); opacity: 0.9; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+.logo-text .name { font-size: 15px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-1); line-height: 1; }
+.logo-text .sub  { font-size: 9px; letter-spacing: 2.5px; color: var(--text-3); text-transform: uppercase; margin-top: 3px; font-family: var(--font-mono); }
+
+.nav { flex: 1; padding: 14px 0; overflow-y: auto; }
+
+.nav-section {
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: var(--text-3);
+  text-transform: uppercase;
+  padding: 10px 20px 5px;
+  font-family: var(--font-mono);
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 20px;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: all 0.18s;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--text-2);
+  text-transform: uppercase;
+  position: relative;
+}
+
+.nav-item:hover { background: var(--bg-hover); color: var(--text-1); border-left-color: var(--border-bright); }
+.nav-item.active { background: linear-gradient(90deg, rgba(0,197,247,0.09), transparent); border-left-color: var(--accent); color: var(--accent); }
+
+.nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+.nav-badge {
+  margin-left: auto;
+  background: var(--red);
+  color: #fff;
+  font-size: 9px;
+  font-family: var(--font-mono);
+  padding: 1px 5px;
+  border-radius: 8px;
+  min-width: 18px;
+  text-align: center;
+}
+
+/* Sensor block */
+.sensor-block {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.sensor-block-label {
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: var(--text-3);
+  text-transform: uppercase;
+  font-family: var(--font-mono);
+  margin-bottom: 9px;
+}
+
+.sensor-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin-bottom: 5px;
+}
+
+.s-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.s-dot.on  { background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse-dot 2s ease-in-out infinite; }
+.s-dot.off { background: var(--text-3); }
+
+@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+.s-name { font-size: 10px; font-weight: 600; color: var(--text-1); }
+.s-meta { font-size: 9px; color: var(--text-3); font-family: var(--font-mono); margin-top: 1px; }
+
+/* ─── TOPBAR ─── */
+.topbar {
+  position: fixed;
+  top: 0; left: var(--sidebar-w); right: 0;
+  height: var(--topbar-h);
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 20px;
+  z-index: 90;
+}
+
+.breadcrumb { font-size: 11px; letter-spacing: 1.5px; color: var(--text-3); text-transform: uppercase; font-family: var(--font-mono); }
+.breadcrumb span { color: var(--accent); }
+
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 24px; }
+
+.topbar-stat { display: flex; align-items: center; gap: 7px; font-family: var(--font-mono); font-size: 11px; }
+.topbar-stat .lbl { color: var(--text-3); letter-spacing: 1px; }
+.topbar-stat .val { color: var(--text-1); }
+
+.session-timer { font-family: var(--font-mono); font-size: 14px; color: var(--accent); letter-spacing: 3px; }
+
+.op-badge {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 5px 11px;
+  font-size: 11px;
+  color: var(--text-2);
+  letter-spacing: 0.5px;
+}
+.op-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+/* ─── MAIN ─── */
+.main {
+  margin-left: var(--sidebar-w);
+  margin-top: var(--topbar-h);
+  height: calc(100vh - var(--topbar-h));
+  overflow-y: auto;
+  padding: 22px 24px;
+  flex: 1;
+}
+
+.view { display: none; animation: fadein 0.22s ease; }
+.view.active { display: block; }
+
+@keyframes fadein { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+
+/* ─── CARDS ─── */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 20px;
+}
+
+.card-title {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+}
+
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+
+/* ─── STAT CARDS ─── */
+.stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 16px; }
+
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 18px 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::before { content:''; position:absolute; top:0;left:0;right:0; height:2px; }
+.stat-card.c-cyan::before   { background: var(--accent); }
+.stat-card.c-red::before    { background: var(--red); }
+.stat-card.c-amber::before  { background: var(--amber); }
+.stat-card.c-green::before  { background: var(--green); }
+
+.stat-lbl { font-size: 9px; letter-spacing: 2px; text-transform:uppercase; color:var(--text-3); font-family:var(--font-mono); margin-bottom: 10px; }
+.stat-val { font-size: 40px; font-weight: 700; line-height: 1; font-family: var(--font-ui); margin-bottom: 5px; }
+.stat-card.c-cyan  .stat-val { color: var(--accent); }
+.stat-card.c-red   .stat-val { color: var(--red); }
+.stat-card.c-amber .stat-val { color: var(--amber); }
+.stat-card.c-green .stat-val { color: var(--green); }
+.stat-delta { font-size: 10px; color: var(--text-3); font-family: var(--font-mono); }
+
+/* ─── PAGE HEADER ─── */
+.page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+.page-title  { font-size:20px; font-weight:700; letter-spacing:2px; text-transform:uppercase; }
+.page-sub    { font-family:var(--font-mono); font-size:10px; color:var(--text-3); letter-spacing:1.5px; text-transform:uppercase; margin-top:2px; }
+
+/* ─── BADGES ─── */
+.badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.badge.threat,
+.badge.high     { background:var(--red-dim);  color:var(--red);   border:1px solid rgba(255,58,92,0.25); }
+.badge.critical { background:rgba(255,0,50,0.18); color:#ff2050; border:1px solid rgba(255,0,50,0.35); }
+.badge.new,
+.badge.medium   { background:var(--amber-dim); color:var(--amber); border:1px solid rgba(255,174,0,0.25); }
+.badge.known    { background:rgba(0,229,160,0.08); color:var(--green); border:1px solid rgba(0,229,160,0.2); }
+.badge.low      { background:var(--accent-dim); color:var(--accent); border:1px solid rgba(0,197,247,0.2); }
+.badge.info     { background:rgba(120,150,200,0.07); color:var(--text-2); border:1px solid var(--border); }
+
+/* ─── TYPE BADGES ─── */
+.tb { font-size:9px; font-family:var(--font-mono); letter-spacing:1px; padding:2px 6px; border-radius:2px; text-transform:uppercase; }
+.tb.ap     { background:rgba(0,197,247,0.1);    color:var(--accent); }
+.tb.client { background:rgba(120,150,200,0.09); color:var(--text-2); }
+.tb.bt     { background:rgba(155,143,255,0.13); color:var(--violet); }
+
+/* ─── TABLES ─── */
+table { width:100%; border-collapse:collapse; font-size:12px; }
+thead th {
+  font-family:var(--font-mono); font-size:9px; letter-spacing:2px; text-transform:uppercase;
+  color:var(--text-3); padding:7px 12px; border-bottom:1px solid var(--border); text-align:left;
+}
+tbody tr { border-bottom:1px solid rgba(26,45,82,0.5); transition:background 0.14s; cursor:pointer; }
+tbody tr:hover { background:var(--bg-hover); }
+tbody td { padding:10px 12px; }
+.mono { font-family:var(--font-mono); color:var(--text-2); font-size:11px; }
+tr.tr-threat { background:rgba(255,58,92,0.04); }
+tr.tr-threat:hover { background:rgba(255,58,92,0.08); }
+
+/* ─── SIGNAL BAR ─── */
+.sig-wrap { display:flex; align-items:center; gap:8px; }
+.sig-bar { width:58px; height:4px; background:var(--bg-deep); border-radius:2px; overflow:hidden; border:1px solid var(--border); }
+.sig-fill { height:100%; border-radius:2px; }
+.sig-dbm { font-family:var(--font-mono); font-size:10px; color:var(--text-3); }
+
+/* ─── TICKER ─── */
+.ticker-wrap { overflow:hidden; height:26px; display:flex; align-items:center; }
+.ticker-track {
+  display:flex; gap:60px; white-space:nowrap;
+  animation: ticker 22s linear infinite;
+}
+@keyframes ticker { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+.tick { font-family:var(--font-mono); font-size:11px; display:flex; align-items:center; gap:8px; }
+.tick.c { color:var(--red); }
+.tick.w { color:var(--amber); }
+.tick.i { color:var(--text-3); }
+
+/* ─── SCAN HEADER ─── */
+.scan-bar {
+  display:flex; align-items:center; gap:14px; margin-bottom:14px;
+  padding:13px 18px;
+  background:var(--bg-card); border:1px solid var(--border); border-radius:6px;
+}
+
+.scan-dot {
+  width:10px; height:10px; border-radius:50%;
+  background:var(--green); position:relative; flex-shrink:0;
+}
+.scan-dot::before {
+  content:''; position:absolute; inset:-4px; border-radius:50%;
+  border:1.5px solid var(--green);
+  animation:scan-ring 1.6s ease-out infinite;
+}
+@keyframes scan-ring { 0%{transform:scale(1);opacity:0.8} 100%{transform:scale(2.6);opacity:0} }
+
+.scan-status { font-family:var(--font-mono); font-size:12px; color:var(--green); letter-spacing:2px; text-transform:uppercase; }
+.scan-counter { font-family:var(--font-mono); font-size:11px; color:var(--text-3); margin-left:auto; }
+.scan-counter span { color:var(--accent); }
+
+/* ─── FILTER BAR ─── */
+.filter-bar { display:flex; gap:8px; margin-bottom:14px; }
+.filter-btn {
+  padding:6px 15px; border-radius:3px; border:1px solid var(--border);
+  background:transparent; color:var(--text-2);
+  font-family:var(--font-mono); font-size:10px; letter-spacing:1px; text-transform:uppercase;
+  cursor:pointer; transition:all 0.14s;
+}
+.filter-btn:hover { border-color:var(--border-bright); color:var(--text-1); }
+.filter-btn.active { border-color:var(--accent); color:var(--accent); background:var(--accent-dim); }
+
+/* ─── SPARKLINES ─── */
+.spark-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.spark-card {
+  background:var(--bg-deep); border:1px solid var(--border); border-radius:4px; padding:12px;
+}
+.spark-head { font-family:var(--font-mono); font-size:10px; color:var(--text-2); letter-spacing:1px; margin-bottom:7px; display:flex; justify-content:space-between; }
+.spark-foot { font-family:var(--font-mono); font-size:10px; color:var(--text-3); margin-top:5px; }
+
+/* ─── DEVICE MAP ─── */
+.map-container {
+  position:relative;
+  background: var(--bg-deep);
+  border:1px solid var(--border);
+  border-radius:6px;
+  overflow:hidden;
+  height: calc(100vh - 198px);
+  background-image:
+    linear-gradient(rgba(26,45,82,0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(26,45,82,0.35) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.map-node { cursor:pointer; transition:filter 0.15s; }
+.map-node:hover { filter:brightness(1.35); }
+
+.detail-panel {
+  position:absolute; right:0; top:0; bottom:0; width:268px;
+  background:var(--bg-panel); border-left:1px solid var(--border);
+  padding:20px; overflow-y:auto;
+  transform:translateX(100%); transition:transform 0.24s ease;
+}
+.detail-panel.open { transform:translateX(0); }
+
+.dp-close { position:absolute; top:14px; right:14px; background:transparent; border:none; color:var(--text-3); cursor:pointer; font-size:16px; line-height:1; }
+.dp-name { font-size:14px; font-weight:700; color:var(--text-1); letter-spacing:0.8px; margin-bottom:3px; }
+.dp-mac  { font-family:var(--font-mono); font-size:10px; color:var(--accent); letter-spacing:1px; margin-bottom:15px; }
+.dp-row  { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid var(--border); font-size:11px; }
+.dp-row .k { color:var(--text-3); font-family:var(--font-mono); letter-spacing:0.5px; }
+.dp-row .v { color:var(--text-1); font-family:var(--font-mono); }
+.dp-actions { display:flex; flex-direction:column; gap:7px; margin-top:18px; }
+
+.act-btn {
+  padding:8px 14px; border-radius:4px; border:1px solid;
+  background:transparent; font-family:var(--font-ui); font-size:12px; font-weight:600;
+  letter-spacing:1px; text-transform:uppercase; cursor:pointer; transition:all 0.14s; text-align:center;
+}
+.act-btn.danger  { border-color:var(--red);   color:var(--red);   }
+.act-btn.danger:hover  { background:var(--red-dim); }
+.act-btn.warning { border-color:var(--amber); color:var(--amber); }
+.act-btn.warning:hover { background:var(--amber-dim); }
+.act-btn.default { border-color:var(--border-bright); color:var(--text-2); }
+.act-btn.default:hover { background:var(--bg-hover); color:var(--text-1); }
+
+/* ─── WATCHLIST ─── */
+.group-label {
+  font-family:var(--font-mono); font-size:9px; letter-spacing:2.5px; color:var(--text-3);
+  text-transform:uppercase; padding:10px 0 6px;
+  border-bottom:1px solid var(--border);
+}
+
+/* ─── MISSIONS ─── */
+.mission-card {
+  background:var(--bg-card); border:1px solid var(--border); border-radius:6px;
+  padding:18px 20px; margin-bottom:10px; cursor:pointer; transition:border-color 0.14s;
+}
+.mission-card:hover { border-color:var(--border-bright); }
+.mission-card.expanded { border-color:var(--accent); }
+
+.m-name { font-size:15px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; }
+.m-meta { display:flex; gap:20px; flex-wrap:wrap; margin-top:7px; }
+.m-item { font-family:var(--font-mono); font-size:11px; color:var(--text-3); }
+.m-item span { color:var(--text-2); }
+.m-head { display:flex; align-items:flex-start; gap:14px; }
+.m-actions { margin-left:auto; display:flex; gap:7px; align-items:flex-start; flex-shrink:0; }
+
+.btn-sm {
+  padding:5px 11px; border-radius:3px; border:1px solid var(--border-bright);
+  background:transparent; color:var(--text-2);
+  font-family:var(--font-mono); font-size:9px; letter-spacing:1px; text-transform:uppercase;
+  cursor:pointer; transition:all 0.13s;
+}
+.btn-sm:hover { background:var(--bg-hover); color:var(--text-1); }
+
+.m-expand { max-height:0; overflow:hidden; transition:max-height 0.28s ease; }
+.m-expand.open { max-height:200px; }
+.m-expand-inner {
+  display:grid; grid-template-columns:repeat(4,1fr); gap:12px;
+  padding-top:16px; margin-top:16px; border-top:1px solid var(--border);
+}
+.ex-stat { text-align:center; }
+.ex-val { font-size:26px; font-weight:700; font-family:var(--font-ui); }
+.ex-lbl { font-size:9px; font-family:var(--font-mono); color:var(--text-3); letter-spacing:1.5px; text-transform:uppercase; margin-top:3px; }
+
+/* ─── ALERTS ─── */
+.alert-item {
+  display:flex; align-items:flex-start; gap:14px;
+  padding:15px 16px; background:var(--bg-card); border:1px solid var(--border);
+  border-left-width:3px; border-radius:6px; margin-bottom:8px; transition:border-color 0.14s;
+}
+.alert-item:hover { border-color:var(--border-bright); }
+.alert-item.critical { border-left-color:#ff2050; }
+.alert-item.high     { border-left-color:var(--red); }
+.alert-item.medium   { border-left-color:var(--amber); }
+.alert-item.low      { border-left-color:var(--accent); }
+.alert-item.info     { border-left-color:var(--text-3); }
+
+.alert-icon {
+  width:30px; height:30px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.alert-icon.critical { background:rgba(255,0,50,0.14); }
+.alert-icon.high     { background:var(--red-dim); }
+.alert-icon.medium   { background:var(--amber-dim); }
+.alert-icon.low      { background:var(--accent-dim); }
+
+.alert-body { flex:1; }
+.alert-type   { font-size:13px; font-weight:600; letter-spacing:0.4px; color:var(--text-1); }
+.alert-detail { font-family:var(--font-mono); font-size:10px; color:var(--text-3); margin-top:4px; line-height:1.5; }
+.alert-acts   { display:flex; gap:7px; margin-top:7px; }
+.alert-btn {
+  padding:3px 10px; font-family:var(--font-mono); font-size:9px; letter-spacing:1px;
+  text-transform:uppercase; border-radius:3px; border:1px solid var(--border-bright);
+  background:transparent; color:var(--text-3); cursor:pointer; transition:all 0.13s;
+}
+.alert-btn:hover { color:var(--text-1); border-color:var(--accent); }
+.alert-time { font-family:var(--font-mono); font-size:10px; color:var(--text-3); flex-shrink:0; padding-top:2px; }
+
+/* ─── MODAL ─── */
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(5,9,26,0.88);
+  z-index:200; display:none; align-items:center; justify-content:center;
+  backdrop-filter:blur(3px);
+}
+.modal-overlay.open { display:flex; }
+.modal {
+  background:var(--bg-panel); border:1px solid var(--border-bright);
+  border-radius:8px; padding:26px; width:430px; max-width:92vw;
+}
+.modal-title { font-size:16px; font-weight:700; letter-spacing:2px; text-transform:uppercase; margin-bottom:18px; }
+.form-grp { margin-bottom:14px; }
+.form-lbl { display:block; font-family:var(--font-mono); font-size:9px; letter-spacing:2px; text-transform:uppercase; color:var(--text-3); margin-bottom:5px; }
+.form-in, .form-sel {
+  width:100%; background:var(--bg-deep); border:1px solid var(--border-bright);
+  border-radius:4px; color:var(--text-1); font-family:var(--font-mono); font-size:12px;
+  padding:8px 11px; outline:none; transition:border-color 0.14s;
+}
+.form-in:focus { border-color:var(--accent); }
+.form-sel { appearance:none; }
+.modal-foot { display:flex; gap:9px; justify-content:flex-end; margin-top:20px; }
+
+/* ─── BUTTONS ─── */
+.btn-primary {
+  padding:8px 18px; background:var(--accent-dim); border:1px solid var(--accent);
+  color:var(--accent); border-radius:4px; font-family:var(--font-ui); font-size:12px;
+  font-weight:600; letter-spacing:1.5px; text-transform:uppercase;
+  cursor:pointer; transition:all 0.14s; display:inline-flex; align-items:center; gap:7px;
+}
+.btn-primary:hover { background:rgba(0,197,247,0.18); }
+
+.btn-cancel {
+  padding:8px 18px; border:1px solid var(--border-bright);
+  background:transparent; color:var(--text-2); border-radius:4px;
+  font-family:var(--font-ui); font-size:12px; font-weight:600; letter-spacing:1px;
+  text-transform:uppercase; cursor:pointer;
+}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width:3px; }
+::-webkit-scrollbar-track { background:var(--bg-deep); }
+::-webkit-scrollbar-thumb { background:var(--border-bright); border-radius:2px; }
+
+/* ─── THREAT ANIMATION ─── */
+@keyframes threat-blink { 0%,100%{opacity:1} 50%{opacity:0.45} }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════ SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">
+      <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+      <div class="dot"></div>
+    </div>
+    <div class="logo-text">
+      <div class="name">Wi-Fi Tracker</div>
+      <div class="sub">TSCM Platform</div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-section">Main</div>
+    <div class="nav-item active" onclick="nav(this,'dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="nav(this,'livescan')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 12L8.5 8.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21"/></svg>
+      Live Scan
+      <span class="nav-badge">3</span>
+    </div>
+    <div class="nav-item" onclick="nav(this,'devicemap')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="18" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="19" r="2"/><path d="M8 12h8M16.1 6.1L7.9 10.9M16.1 17.9L7.9 13.1"/></svg>
+      Device Map
+    </div>
+    <div class="nav-section">Management</div>
+    <div class="nav-item" onclick="nav(this,'watchlist')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><line x1="12" y1="2.5" x2="12" y2="7.5"/><line x1="12" y1="16.5" x2="12" y2="21.5"/><line x1="2.5" y1="12" x2="7.5" y2="12"/><line x1="16.5" y1="12" x2="21.5" y2="12"/></svg>
+      Watchlist
+    </div>
+    <div class="nav-item" onclick="nav(this,'missions')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7a2 2 0 012-2h3.5l2 2H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+      Missions
+    </div>
+    <div class="nav-item" onclick="nav(this,'alerts')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+      Alerts
+      <span class="nav-badge">5</span>
+    </div>
+  </nav>
+
+  <div class="sensor-block">
+    <div class="sensor-block-label">Hardware Sensors</div>
+    <div class="sensor-row">
+      <div class="s-dot on"></div>
+      <div><div class="s-name">WFT-ALPHA-01</div><div class="s-meta">Ch 1,6,11 · 2.4+5 GHz</div></div>
+    </div>
+    <div class="sensor-row">
+      <div class="s-dot on"></div>
+      <div><div class="s-name">WFT-BRAVO-02</div><div class="s-meta">Bluetooth All Classes</div></div>
+    </div>
+    <div class="sensor-row">
+      <div class="s-dot off"></div>
+      <div><div class="s-name">WFT-DELTA-04</div><div class="s-meta">Offline · Last: 14:22</div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════════════════════ TOPBAR -->
+<header class="topbar">
+  <div class="breadcrumb">Wi-Fi Tracker / <span id="bc">Dashboard</span></div>
+  <div class="topbar-right">
+    <div class="topbar-stat"><span class="lbl">Mission:</span><span class="val">ALPHA-SWEEP-HQ</span></div>
+    <div class="topbar-stat"><span class="lbl">Operator:</span><span class="val">J. Mitchell</span></div>
+    <div class="session-timer" id="timer">00:47:23</div>
+    <div class="op-badge"><div class="dot"></div>Active Session</div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════ MAIN -->
+<main class="main">
+
+<!-- ══════════════ VIEW: DASHBOARD -->
+<div id="view-dashboard" class="view active">
+  <div class="page-header">
+    <div><div class="page-title">Dashboard</div><div class="page-sub">Mission Alpha-Sweep-HQ · Real-time overview</div></div>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card c-cyan">
+      <div class="stat-lbl">Devices Detected</div>
+      <div class="stat-val">47</div>
+      <div class="stat-delta">↑ 3 in last 5 min</div>
+    </div>
+    <div class="stat-card c-red">
+      <div class="stat-lbl">Active Threats</div>
+      <div class="stat-val">3</div>
+      <div class="stat-delta">2 unacknowledged</div>
+    </div>
+    <div class="stat-card c-amber">
+      <div class="stat-lbl">BT Devices</div>
+      <div class="stat-val">12</div>
+      <div class="stat-delta">4 unidentified</div>
+    </div>
+    <div class="stat-card c-green">
+      <div class="stat-lbl">APs Mapped</div>
+      <div class="stat-val">8</div>
+      <div class="stat-delta">1 rogue detected</div>
+    </div>
+  </div>
+
+  <!-- Alert ticker -->
+  <div class="card" style="margin-bottom:14px;padding:11px 18px;">
+    <div style="display:flex;align-items:center;gap:16px;">
+      <span style="font-family:var(--font-mono);font-size:9px;letter-spacing:2px;color:var(--red);text-transform:uppercase;flex-shrink:0;animation:pulse-dot 1.5s infinite">◉ LIVE</span>
+      <div class="ticker-wrap" style="flex:1;">
+        <div class="ticker-track">
+          <span class="tick c">⚠ CRITICAL — Rogue AP "Pineapple-AP-EVIL" · 3C:A6:F6:1A:2B:3C</span>
+          <span class="tick w">⚡ HIGH — Deauth attack targeting CorpNet-5G · 00:31:47</span>
+          <span class="tick w">⚡ MEDIUM — Unknown BT device A1:B2:C3:D4:E5:F6 · 00:38:22</span>
+          <span class="tick i">ℹ NEW — Galaxy-S24-Unknown joined scan · 00:44:18</span>
+          <span class="tick c">⚠ HIGH — Force disconnect attempted by ESP32-CAM · 00:41:55</span>
+          <span class="tick c">⚠ CRITICAL — Rogue AP "Pineapple-AP-EVIL" · 3C:A6:F6:1A:2B:3C</span>
+          <span class="tick w">⚡ HIGH — Deauth attack targeting CorpNet-5G · 00:31:47</span>
+          <span class="tick w">⚡ MEDIUM — Unknown BT device A1:B2:C3:D4:E5:F6 · 00:38:22</span>
+          <span class="tick i">ℹ NEW — Galaxy-S24-Unknown joined scan · 00:44:18</span>
+          <span class="tick c">⚠ HIGH — Force disconnect attempted by ESP32-CAM · 00:41:55</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sensor sparklines -->
+  <div class="card" style="margin-bottom:14px;">
+    <div class="card-header"><span class="card-title">Sensor Signal Activity — Last 60s</span></div>
+    <div class="spark-grid">
+      <div class="spark-card">
+        <div class="spark-head"><span>WFT-ALPHA-01</span><span style="color:var(--green)">● Online</span></div>
+        <svg width="100%" height="36" viewBox="0 0 220 36" preserveAspectRatio="none">
+          <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#00c5f7" stop-opacity="0.28"/><stop offset="100%" stop-color="#00c5f7" stop-opacity="0"/></linearGradient></defs>
+          <polygon fill="url(#g1)" points="0,30 11,26 22,23 33,28 44,20 55,14 66,17 77,19 88,11 99,7 110,13 121,9 132,17 143,21 154,15 165,18 176,13 187,9 198,7 209,11 220,14 220,36 0,36"/>
+          <polyline fill="none" stroke="#00c5f7" stroke-width="1.5" points="0,30 11,26 22,23 33,28 44,20 55,14 66,17 77,19 88,11 99,7 110,13 121,9 132,17 143,21 154,15 165,18 176,13 187,9 198,7 209,11 220,14"/>
+        </svg>
+        <div class="spark-foot">Pkts/s: <span style="color:var(--accent)" id="pps1">342</span></div>
+      </div>
+      <div class="spark-card">
+        <div class="spark-head"><span>WFT-BRAVO-02</span><span style="color:var(--green)">● Online</span></div>
+        <svg width="100%" height="36" viewBox="0 0 220 36" preserveAspectRatio="none">
+          <defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9b8fff" stop-opacity="0.28"/><stop offset="100%" stop-color="#9b8fff" stop-opacity="0"/></linearGradient></defs>
+          <polygon fill="url(#g2)" points="0,34 11,30 22,32 33,26 44,28 55,24 66,26 77,22 88,24 99,20 110,18 121,22 132,16 143,20 154,24 165,18 176,16 187,20 198,22 209,18 220,20 220,36 0,36"/>
+          <polyline fill="none" stroke="#9b8fff" stroke-width="1.5" points="0,34 11,30 22,32 33,26 44,28 55,24 66,26 77,22 88,24 99,20 110,18 121,22 132,16 143,20 154,24 165,18 176,16 187,20 198,22 209,18 220,20"/>
+        </svg>
+        <div class="spark-foot">Pkts/s: <span style="color:var(--violet)">87</span></div>
+      </div>
+      <div class="spark-card">
+        <div class="spark-head"><span>WFT-DELTA-04</span><span style="color:var(--red)">● Offline</span></div>
+        <svg width="100%" height="36" viewBox="0 0 220 36" preserveAspectRatio="none">
+          <polyline fill="none" stroke="var(--text-3)" stroke-width="1.5" points="0,18 11,20 22,17 33,22 44,19 55,36 66,36 77,36 88,36 99,36 110,36 132,36 154,36 176,36 198,36 220,36"/>
+        </svg>
+        <div class="spark-foot">Status: <span style="color:var(--red)">Signal lost 14:22</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent threats table -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Recent Threat Activity</span>
+      <span style="font-family:var(--font-mono);font-size:10px;color:var(--accent);cursor:pointer;" onclick="nav(document.querySelectorAll('.nav-item')[6],'alerts')">View all →</span>
+    </div>
+    <table>
+      <thead><tr><th>Time</th><th>Severity</th><th>Type</th><th>MAC Address</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr class="tr-threat"><td class="mono">00:23:14</td><td><span class="badge critical">Critical</span></td><td>Rogue AP Detected</td><td class="mono">3C:A6:F6:1A:2B:3C</td><td><span class="badge threat">Unack</span></td></tr>
+        <tr class="tr-threat"><td class="mono">00:31:47</td><td><span class="badge high">High</span></td><td>Deauth Attack</td><td class="mono">3C:A6:F6:1A:2B:3C</td><td><span class="badge threat">Unack</span></td></tr>
+        <tr><td class="mono">00:41:55</td><td><span class="badge high">High</span></td><td>Force Disconnect</td><td class="mono">DE:AD:BE:EF:7F:3A</td><td><span class="badge known">Ack</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════ VIEW: LIVE SCAN -->
+<div id="view-livescan" class="view">
+  <div class="scan-bar">
+    <div class="scan-dot"></div>
+    <div class="scan-status">Scanning</div>
+    <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-3);">Ch 1–13 · 2.4 GHz + 5 GHz + Bluetooth</div>
+    <div class="scan-counter">Devices: <span>10</span> &nbsp;·&nbsp; Packets: <span id="pkt">14,837</span></div>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="fScan('all',this)">All</button>
+    <button class="filter-btn" onclick="fScan('wifi',this)">Wi-Fi</button>
+    <button class="filter-btn" onclick="fScan('bluetooth',this)">Bluetooth</button>
+    <button class="filter-btn" onclick="fScan('threats',this)">Threats</button>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead><tr><th>MAC Address</th><th>SSID / Name</th><th>Type</th><th>Band</th><th>Signal</th><th>First Seen</th><th>Last Seen</th><th>Status</th></tr></thead>
+      <tbody id="scan-body">
+        <tr data-t="wifi" data-s="known">
+          <td class="mono">A4:C3:F0:88:12:01</td><td><strong>CorpNet-5G</strong></td>
+          <td><span class="tb ap">AP</span></td><td><span class="mono">5 GHz</span></td>
+          <td><div class="sig-wrap"><div class="sig-bar"><div class="sig-fill" style="width:85%;background:var(--green)"></div></div><span class="sig-dbm">-45</span></div></td>
+          <td class="mono">00:02:11</td><td class="mono">00:47:20</td><td><span class="badge known">Known</span></td>
+        </tr>
+        <tr data-t="wifi" data-s="known">
+          <td class="mono">B8:27:EB:3D:44:9F</td><td><strong>NETGEAR_2A4B</strong></td>
+          <td><span class="tb ap">AP</span></td><td><span class="mono">2.4 GHz</span></td>
+          <td><div class="sig-wrap"><div class="sig-bar"><div class="sig-fill" style="width:55%;background:var(--amber)"></div></div><span class="sig-dbm">-67</span></div></td>
+          <td class="mono">00:02:11</td><td class="mono">00:47:19</td><td><span class="badge known">Known</span></td>
+        </tr>
+        <tr data-t="wifi" data-s="threat" class="tr-threat">
+          <td class="mono">3C:A6:F6:1A:2B:3C</td><td><strong style="color:var(--red)">Pineapple-AP-EVIL</strong></td>
+          <td><span class="tb ap">AP</span></td><td><span class="mono">2.4 GHz</span></td>
+          <td><div class="sig-wrap"><div class="sig-bar"><div class="sig-fill" style="width:62%;background:var(--red)"></div></div><span class="sig-dbm">-63</span></div></td>
+          <td class="mono">00:23:09</td><td class="mono">00:47:22</td><td><span class="badge threat">Threat</span></td>
+        </tr>
+        <tr data-t="wifi" data-s="known">
+          <td class="mono">F8:1A:67:C2:99:B1</td><td>iPhone_Mitchell</td>
+          <td><span class="tb client">Client</span></td><td><span class="mono">5 GHz</span></td>
+          <td><div class="sig-wrap"><div class="sig-bar"><div class="sig-fill" style="width:78%;background:var(--green)"></div></div><span class="sig-dbm">-52</span></div></td>
+          <td class="mono">00:02:45</td><td class="mono">00:47:18</td><td><span class="badge known">Known</span></td>
+        </tr>
+        <tr data-t="wifi" data-s="threat" class="tr-threat">
+          <td class="mono">DE:AD:BE:EF:7F:3A</td><td><strong style="color:var(--red)">ESP32-CAM-7F3A</strong></td>
+          <td><span class="tb client">Client</span></td><td><span class="mono">2.4 GHz</span></td>
+          <td><div class="sig-wrap"><div class="sig-bar"><div class="sig-fill" style="width:44%;background:var(--red)"></div></div><span class="sig-dbm">-71</span></div></td>
+          <td class="mono">00:28:33</td><td class="mono">00:47:21</td><td><span class="badge threat">Threat</span></td>
+        </tr>
+        <tr data-t="wifi" data-s="new">
+          <td class="mono">5E:8C:3A:D1:F0:22</td><td>Galaxy-S24-Unknown</td>
+          <td><span class="tb client">Client</span></td><td><span class="mono">5 GHz</span></td>
+          <td><div class="sig-wrap"><div class="sig-bar"><div class="sig-fill" style="width:64%;background:var(--amber)"></div></div><span class="sig-dbm">-58</span></div></td>
+          <td class="mono">00:44:18</td><td class="mono">00:47:22</td><td><span class="badge new">New</span></td>
+        </tr>
+        <tr data-t="wifi" data-s="known">
+          <td class="mono">CC:40:D0:71:AB:F3</td><td>PrinterHP-Office</td>
+          <td><span class="tb client">Client</span></td><td><span class="mono">2.4 GHz</span></td>
+          <td><div class="sig-wrap"><div class="sig-bar"><div class="sig-fill" style="width:72%;background:var(--green)"></div></div><span class="sig-dbm">-55</span></div></td>
+          <td class="mono">00:03:10</td><td class="mono">00:47:17</td><td><span class="badge known">Known</span></td>
+        </tr>
+        <tr data-t="bluetooth" data-s="known">
+          <td class="mono">78:2B:46:C3:11:FE</td><td>Jabra-Evolve-BT</td>
+          <td><span class="tb bt">BT</span></td><td><span class="mono" style="color:var(--violet)">BT</span></td>
+          <td><div class="sig-wrap"><div class="sig-bar"><div class="sig-fill" style="width:60%;background:var(--violet)"></div></div><span class="sig-dbm">-61</span></div></td>
+          <td class="mono">00:05:22</td><td class="mono">00:47:20</td><td><span class="badge known">Known</span></td>
+        </tr>
+        <tr data-t="bluetooth" data-s="new">
+          <td class="mono">A1:B2:C3:D4:E5:F6</td><td>Unknown-BT-Dev-A1B2</td>
+          <td><span class="tb bt">BT</span></td><td><span class="mono" style="color:var(--violet)">BT</span></td>
+          <td><div class="sig-wrap"><div class="sig-bar"><div class="sig-fill" style="width:31%;background:var(--violet)"></div></div><span class="sig-dbm">-78</span></div></td>
+          <td class="mono">00:38:14</td><td class="mono">00:47:22</td><td><span class="badge new">New</span></td>
+        </tr>
+        <tr data-t="bluetooth" data-s="known">
+          <td class="mono">9C:58:1E:A2:44:D0</td><td>AirDrop-MacBook-Pro</td>
+          <td><span class="tb bt">BT</span></td><td><span class="mono" style="color:var(--violet)">BT</span></td>
+          <td><div class="sig-wrap"><div class="sig-bar"><div class="sig-fill" style="width:88%;background:var(--violet)"></div></div><span class="sig-dbm">-44</span></div></td>
+          <td class="mono">00:02:30</td><td class="mono">00:47:21</td><td><span class="badge known">Known</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════ VIEW: DEVICE MAP -->
+<div id="view-devicemap" class="view">
+  <div class="page-header">
+    <div><div class="page-title">Device Map</div><div class="page-sub">AP–Client relationship graph · Click a node for details</div></div>
+    <div style="display:flex;gap:16px;font-family:var(--font-mono);font-size:10px;color:var(--text-3);">
+      <span><span style="color:var(--green)">●</span> Known</span>
+      <span><span style="color:var(--amber)">●</span> New</span>
+      <span><span style="color:var(--red)">●</span> Threat</span>
+      <span><span style="color:var(--violet)">●</span> Bluetooth</span>
+    </div>
+  </div>
+
+  <div class="map-container">
+    <svg id="map-svg" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+      <!-- Edges: CorpNet -->
+      <line x1="280" y1="210" x2="140" y2="130" stroke="#1a2d52" stroke-width="1.5"/>
+      <line x1="280" y1="210" x2="170" y2="330" stroke="#1a2d52" stroke-width="1.5"/>
+      <!-- Edges: NETGEAR -->
+      <line x1="640" y1="190" x2="780" y2="110" stroke="#1a2d52" stroke-width="1.5"/>
+      <line x1="640" y1="190" x2="790" y2="285" stroke="#1a2d52" stroke-width="1.5"/>
+      <line x1="640" y1="190" x2="710" y2="310" stroke="#1a2d52" stroke-width="1.5"/>
+      <!-- Edges: Pineapple (threat, dashed) -->
+      <line x1="450" y1="370" x2="350" y2="455" stroke="rgba(255,58,92,0.4)" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+      <!-- CorpNet AP -->
+      <circle cx="280" cy="210" r="30" fill="#070f1f" stroke="#00c5f7" stroke-width="2"/>
+      <circle cx="280" cy="210" r="24" fill="none" stroke="#00c5f7" stroke-width="0.5" stroke-dasharray="3,4" opacity="0.4"/>
+      <text x="280" y="205" text-anchor="middle" fill="#00c5f7" font-family="Share Tech Mono,monospace" font-size="9">AP</text>
+      <text x="280" y="217" text-anchor="middle" fill="#00c5f7" font-family="Share Tech Mono,monospace" font-size="8">5 GHz</text>
+      <text x="280" y="252" text-anchor="middle" fill="#d8e8ff" font-family="Rajdhani,sans-serif" font-size="12" font-weight="600">CorpNet-5G</text>
+      <text x="280" y="266" text-anchor="middle" fill="#3a5a80" font-family="Share Tech Mono,monospace" font-size="8">A4:C3:F0:88:12:01</text>
+
+      <!-- NETGEAR AP -->
+      <circle cx="640" cy="190" r="27" fill="#070f1f" stroke="#00c5f7" stroke-width="2"/>
+      <text x="640" y="185" text-anchor="middle" fill="#00c5f7" font-family="Share Tech Mono,monospace" font-size="9">AP</text>
+      <text x="640" y="197" text-anchor="middle" fill="#00c5f7" font-family="Share Tech Mono,monospace" font-size="8">2.4GHz</text>
+      <text x="640" y="230" text-anchor="middle" fill="#d8e8ff" font-family="Rajdhani,sans-serif" font-size="12" font-weight="600">NETGEAR_2A4B</text>
+      <text x="640" y="244" text-anchor="middle" fill="#3a5a80" font-family="Share Tech Mono,monospace" font-size="8">B8:27:EB:3D:44:9F</text>
+
+      <!-- Pineapple AP (threat) -->
+      <circle cx="450" cy="370" r="27" fill="#130508" stroke="#ff3a5c" stroke-width="2" style="animation:threat-blink 1.8s infinite"/>
+      <text x="450" y="364" text-anchor="middle" fill="#ff3a5c" font-family="Share Tech Mono,monospace" font-size="9">AP</text>
+      <text x="450" y="376" text-anchor="middle" fill="#ff3a5c" font-family="Share Tech Mono,monospace" font-size="8">ROGUE</text>
+      <text x="450" y="411" text-anchor="middle" fill="#ff3a5c" font-family="Rajdhani,sans-serif" font-size="12" font-weight="600">Pineapple-AP-EVIL</text>
+      <text x="450" y="425" text-anchor="middle" fill="rgba(255,58,92,0.55)" font-family="Share Tech Mono,monospace" font-size="8">3C:A6:F6:1A:2B:3C</text>
+
+      <!-- iPhone (CorpNet, known) -->
+      <circle class="map-node" cx="140" cy="130" r="20"
+        fill="#071520" stroke="#00e5a0" stroke-width="1.5"
+        data-name="iPhone_Mitchell" data-mac="F8:1A:67:C2:99:B1" data-type="Client" data-band="5 GHz" data-signal="-52 dBm" data-status="Known" data-dist="~8 m"
+        onclick="showDetail(this)"/>
+      <text x="140" y="134" text-anchor="middle" fill="#00e5a0" font-family="Share Tech Mono,monospace" font-size="8" pointer-events="none">CLI</text>
+      <text x="140" y="162" text-anchor="middle" fill="#7a9bc4" font-family="Rajdhani,sans-serif" font-size="10" pointer-events="none">iPhone</text>
+
+      <!-- Printer (CorpNet, known) -->
+      <circle class="map-node" cx="170" cy="330" r="20"
+        fill="#071520" stroke="#00e5a0" stroke-width="1.5"
+        data-name="PrinterHP-Office" data-mac="CC:40:D0:71:AB:F3" data-type="Client" data-band="2.4 GHz" data-signal="-55 dBm" data-status="Known" data-dist="~12 m"
+        onclick="showDetail(this)"/>
+      <text x="170" y="334" text-anchor="middle" fill="#00e5a0" font-family="Share Tech Mono,monospace" font-size="8" pointer-events="none">CLI</text>
+      <text x="170" y="362" text-anchor="middle" fill="#7a9bc4" font-family="Rajdhani,sans-serif" font-size="10" pointer-events="none">Printer HP</text>
+
+      <!-- Galaxy S24 (NETGEAR, new) -->
+      <circle class="map-node" cx="780" cy="110" r="20"
+        fill="#0a1007" stroke="#ffae00" stroke-width="1.5"
+        data-name="Galaxy-S24-Unknown" data-mac="5E:8C:3A:D1:F0:22" data-type="Client" data-band="5 GHz" data-signal="-58 dBm" data-status="New" data-dist="~15 m"
+        onclick="showDetail(this)"/>
+      <text x="780" y="114" text-anchor="middle" fill="#ffae00" font-family="Share Tech Mono,monospace" font-size="8" pointer-events="none">CLI</text>
+      <text x="780" y="142" text-anchor="middle" fill="#ffae00" font-family="Rajdhani,sans-serif" font-size="10" pointer-events="none">Galaxy S24</text>
+
+      <!-- Jabra BT (NETGEAR area, known) -->
+      <circle class="map-node" cx="790" cy="285" r="18"
+        fill="#0d0a1a" stroke="#9b8fff" stroke-width="1.5"
+        data-name="Jabra-Evolve-BT" data-mac="78:2B:46:C3:11:FE" data-type="Bluetooth" data-band="BT" data-signal="-61 dBm" data-status="Known" data-dist="~10 m"
+        onclick="showDetail(this)"/>
+      <text x="790" y="289" text-anchor="middle" fill="#9b8fff" font-family="Share Tech Mono,monospace" font-size="8" pointer-events="none">BT</text>
+      <text x="790" y="314" text-anchor="middle" fill="#9b8fff" font-family="Rajdhani,sans-serif" font-size="10" pointer-events="none">Jabra</text>
+
+      <!-- MacBook AirDrop (NETGEAR area, known) -->
+      <circle class="map-node" cx="710" cy="310" r="18"
+        fill="#0d0a1a" stroke="#9b8fff" stroke-width="1.5"
+        data-name="AirDrop-MacBook-Pro" data-mac="9C:58:1E:A2:44:D0" data-type="Bluetooth" data-band="BT" data-signal="-44 dBm" data-status="Known" data-dist="~6 m"
+        onclick="showDetail(this)"/>
+      <text x="710" y="314" text-anchor="middle" fill="#9b8fff" font-family="Share Tech Mono,monospace" font-size="8" pointer-events="none">BT</text>
+      <text x="710" y="339" text-anchor="middle" fill="#9b8fff" font-family="Rajdhani,sans-serif" font-size="10" pointer-events="none">MacBook</text>
+
+      <!-- ESP32-CAM (Pineapple, threat) -->
+      <circle class="map-node" cx="350" cy="455" r="20"
+        fill="#130508" stroke="#ff3a5c" stroke-width="1.5"
+        data-name="ESP32-CAM-7F3A" data-mac="DE:AD:BE:EF:7F:3A" data-type="Client" data-band="2.4 GHz" data-signal="-71 dBm" data-status="Threat" data-dist="~22 m"
+        onclick="showDetail(this)"/>
+      <text x="350" y="459" text-anchor="middle" fill="#ff3a5c" font-family="Share Tech Mono,monospace" font-size="8" pointer-events="none">CLI</text>
+      <text x="350" y="485" text-anchor="middle" fill="#ff3a5c" font-family="Rajdhani,sans-serif" font-size="10" pointer-events="none">ESP32-CAM</text>
+
+      <!-- Unknown BT (floating, new) -->
+      <circle class="map-node" cx="550" cy="460" r="18"
+        fill="#0d0a1a" stroke="#ffae00" stroke-width="1.5"
+        data-name="Unknown-BT-Dev-A1B2" data-mac="A1:B2:C3:D4:E5:F6" data-type="Bluetooth" data-band="BT" data-signal="-78 dBm" data-status="New" data-dist="Unknown"
+        onclick="showDetail(this)"/>
+      <text x="550" y="464" text-anchor="middle" fill="#ffae00" font-family="Share Tech Mono,monospace" font-size="8" pointer-events="none">BT</text>
+      <text x="550" y="489" text-anchor="middle" fill="#ffae00" font-family="Rajdhani,sans-serif" font-size="10" pointer-events="none">Unknown BT</text>
+    </svg>
+
+    <!-- Detail panel -->
+    <div class="detail-panel" id="detail-panel">
+      <button class="dp-close" onclick="closeDetail()">✕</button>
+      <div class="dp-name" id="dp-name">—</div>
+      <div class="dp-mac" id="dp-mac">—</div>
+      <div class="dp-row"><span class="k">Type</span><span class="v" id="dp-type">—</span></div>
+      <div class="dp-row"><span class="k">Band</span><span class="v" id="dp-band">—</span></div>
+      <div class="dp-row"><span class="k">Signal</span><span class="v" id="dp-signal">—</span></div>
+      <div class="dp-row"><span class="k">Status</span><span class="v" id="dp-status">—</span></div>
+      <div class="dp-row"><span class="k">Est. Distance</span><span class="v" id="dp-dist">—</span></div>
+      <div class="dp-actions">
+        <button class="act-btn danger" onclick="alert('Force disconnect initiated')">Force Disconnect</button>
+        <button class="act-btn warning" onclick="alert('Tagged as threat')">Tag as Threat</button>
+        <button class="act-btn default" onclick="alert('Added to watchlist')">Add to Watchlist</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ VIEW: WATCHLIST -->
+<div id="view-watchlist" class="view">
+  <div class="page-header">
+    <div><div class="page-title">Watchlist</div><div class="page-sub">Target tracking · 3 active targets</div></div>
+    <button class="btn-primary" onclick="document.getElementById('modal').classList.add('open')">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add Target
+    </button>
+  </div>
+
+  <div class="group-label">MISSION: ALPHA-SWEEP-HQ</div>
+  <div class="card" style="border-top-left-radius:0;border-top-right-radius:0;margin-bottom:20px;">
+    <table>
+      <thead><tr><th>Name / Alias</th><th>MAC Address</th><th>Type</th><th>Last Seen</th><th>Threat Level</th><th>Notes</th><th>Actions</th></tr></thead>
+      <tbody>
+        <tr class="tr-threat">
+          <td><strong>Rogue Pineapple</strong></td><td class="mono">3C:A6:F6:1A:2B:3C</td>
+          <td><span class="tb ap">AP</span></td><td class="mono">5 min ago</td>
+          <td><span class="badge critical">Critical</span></td>
+          <td style="font-size:11px;color:var(--text-3)">Suspected Wi-Fi Pineapple Mk7</td>
+          <td><div style="display:flex;gap:6px"><button class="btn-sm">Edit</button><button class="btn-sm" style="color:var(--red);border-color:rgba(255,58,92,0.3)">Remove</button></div></td>
+        </tr>
+        <tr class="tr-threat">
+          <td><strong>Hidden Cam ESP32</strong></td><td class="mono">DE:AD:BE:EF:7F:3A</td>
+          <td><span class="tb client">Client</span></td><td class="mono">12 min ago</td>
+          <td><span class="badge high">High</span></td>
+          <td style="font-size:11px;color:var(--text-3)">Possible hidden camera module</td>
+          <td><div style="display:flex;gap:6px"><button class="btn-sm">Edit</button><button class="btn-sm" style="color:var(--red);border-color:rgba(255,58,92,0.3)">Remove</button></div></td>
+        </tr>
+        <tr>
+          <td><strong>Unknown BT-A1B2</strong></td><td class="mono">A1:B2:C3:D4:E5:F6</td>
+          <td><span class="tb bt">BT</span></td><td class="mono">38 min ago</td>
+          <td><span class="badge medium">Medium</span></td>
+          <td style="font-size:11px;color:var(--text-3)">Unidentified Bluetooth peripheral</td>
+          <td><div style="display:flex;gap:6px"><button class="btn-sm">Edit</button><button class="btn-sm" style="color:var(--red);border-color:rgba(255,58,92,0.3)">Remove</button></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="group-label">MISSION: DELTA-AUDIT-CONFROOM (ARCHIVED)</div>
+  <div class="card" style="border-top-left-radius:0;border-top-right-radius:0;">
+    <table>
+      <thead><tr><th>Name / Alias</th><th>MAC Address</th><th>Type</th><th>Last Seen</th><th>Threat Level</th><th>Notes</th><th>Actions</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Burner Phone #1</strong></td><td class="mono">2A:FF:BB:30:11:CC</td>
+          <td><span class="tb client">Client</span></td><td class="mono">Apr 18</td>
+          <td><span class="badge medium">Medium</span></td>
+          <td style="font-size:11px;color:var(--text-3)">Prepaid, non-attributed device</td>
+          <td><div style="display:flex;gap:6px"><button class="btn-sm">Edit</button><button class="btn-sm" style="color:var(--red);border-color:rgba(255,58,92,0.3)">Remove</button></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════ VIEW: MISSIONS -->
+<div id="view-missions" class="view">
+  <div class="page-header">
+    <div><div class="page-title">Missions</div><div class="page-sub">Session history · 4 recorded</div></div>
+    <button class="btn-primary">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New Mission
+    </button>
+  </div>
+
+  <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:2px;color:var(--green);text-transform:uppercase;margin-bottom:9px;">● Active</div>
+
+  <div class="mission-card" style="border-color:rgba(0,229,160,0.28);" onclick="toggleMission(this)">
+    <div class="m-head">
+      <div style="flex:1">
+        <div class="m-name">Alpha-Sweep-HQ</div>
+        <div class="m-meta">
+          <span class="m-item">Date: <span>2026-04-30</span></span>
+          <span class="m-item">Duration: <span id="md">00:47:23</span></span>
+          <span class="m-item">Operator: <span>J. Mitchell</span></span>
+          <span class="m-item">Devices: <span style="color:var(--accent)">47</span></span>
+          <span class="m-item">Threats: <span style="color:var(--red)">3</span></span>
+        </div>
+      </div>
+      <div class="m-actions">
+        <span class="badge known">Active</span>
+        <button class="btn-sm" onclick="event.stopPropagation();alert('Exporting PDF…')">PDF</button>
+        <button class="btn-sm" onclick="event.stopPropagation();alert('Exporting CSV…')">CSV</button>
+      </div>
+    </div>
+    <div class="m-expand"><div class="m-expand-inner">
+      <div class="ex-stat"><div class="ex-val" style="color:var(--accent)">47</div><div class="ex-lbl">Total Devices</div></div>
+      <div class="ex-stat"><div class="ex-val" style="color:var(--red)">3</div><div class="ex-lbl">Threats</div></div>
+      <div class="ex-stat"><div class="ex-val" style="color:var(--amber)">4</div><div class="ex-lbl">Unidentified</div></div>
+      <div class="ex-stat"><div class="ex-val" style="color:var(--green)">8</div><div class="ex-lbl">APs Mapped</div></div>
+    </div></div>
+  </div>
+
+  <div style="font-family:var(--font-mono);font-size:9px;letter-spacing:2px;color:var(--text-3);text-transform:uppercase;margin:16px 0 9px;">Completed</div>
+
+  <div class="mission-card" onclick="toggleMission(this)">
+    <div class="m-head">
+      <div style="flex:1">
+        <div class="m-name">Beta-Recon-Floor3</div>
+        <div class="m-meta">
+          <span class="m-item">Date: <span>2026-04-25</span></span>
+          <span class="m-item">Duration: <span>01:42:05</span></span>
+          <span class="m-item">Operator: <span>R. Chen</span></span>
+          <span class="m-item">Devices: <span style="color:var(--accent)">31</span></span>
+          <span class="m-item">Threats: <span style="color:var(--amber)">1</span></span>
+        </div>
+      </div>
+      <div class="m-actions">
+        <button class="btn-sm" onclick="event.stopPropagation();alert('Exporting…')">PDF</button>
+        <button class="btn-sm" onclick="event.stopPropagation();alert('Exporting…')">CSV</button>
+      </div>
+    </div>
+    <div class="m-expand"><div class="m-expand-inner">
+      <div class="ex-stat"><div class="ex-val" style="color:var(--accent)">31</div><div class="ex-lbl">Total Devices</div></div>
+      <div class="ex-stat"><div class="ex-val" style="color:var(--amber)">1</div><div class="ex-lbl">Threats</div></div>
+      <div class="ex-stat"><div class="ex-val" style="color:var(--amber)">2</div><div class="ex-lbl">Unidentified</div></div>
+      <div class="ex-stat"><div class="ex-val" style="color:var(--green)">5</div><div class="ex-lbl">APs Mapped</div></div>
+    </div></div>
+  </div>
+
+  <div class="mission-card" onclick="toggleMission(this)">
+    <div class="m-head">
+      <div style="flex:1">
+        <div class="m-name">Gamma-Sweep-Lobby</div>
+        <div class="m-meta">
+          <span class="m-item">Date: <span>2026-04-22</span></span>
+          <span class="m-item">Duration: <span>00:55:12</span></span>
+          <span class="m-item">Operator: <span>J. Mitchell</span></span>
+          <span class="m-item">Devices: <span style="color:var(--accent)">18</span></span>
+          <span class="m-item">Threats: <span style="color:var(--green)">0</span></span>
+        </div>
+      </div>
+      <div class="m-actions">
+        <button class="btn-sm" onclick="event.stopPropagation();alert('Exporting…')">PDF</button>
+        <button class="btn-sm" onclick="event.stopPropagation();alert('Exporting…')">CSV</button>
+      </div>
+    </div>
+    <div class="m-expand"><div class="m-expand-inner">
+      <div class="ex-stat"><div class="ex-val" style="color:var(--accent)">18</div><div class="ex-lbl">Total Devices</div></div>
+      <div class="ex-stat"><div class="ex-val" style="color:var(--green)">0</div><div class="ex-lbl">Threats</div></div>
+      <div class="ex-stat"><div class="ex-val" style="color:var(--amber)">1</div><div class="ex-lbl">Unidentified</div></div>
+      <div class="ex-stat"><div class="ex-val" style="color:var(--green)">3</div><div class="ex-lbl">APs Mapped</div></div>
+    </div></div>
+  </div>
+
+  <div class="mission-card" onclick="toggleMission(this)">
+    <div class="m-head">
+      <div style="flex:1">
+        <div class="m-name">Delta-Audit-ConfRoom</div>
+        <div class="m-meta">
+          <span class="m-item">Date: <span>2026-04-18</span></span>
+          <span class="m-item">Duration: <span>03:05:44</span></span>
+          <span class="m-item">Operator: <span>S. Torres</span></span>
+          <span class="m-item">Devices: <span style="color:var(--accent)">52</span></span>
+          <span class="m-item">Threats: <span style="color:var(--red)">5</span></span>
+        </div>
+      </div>
+      <div class="m-actions">
+        <button class="btn-sm" onclick="event.stopPropagation();alert('Exporting…')">PDF</button>
+        <button class="btn-sm" onclick="event.stopPropagation();alert('Exporting…')">CSV</button>
+      </div>
+    </div>
+    <div class="m-expand"><div class="m-expand-inner">
+      <div class="ex-stat"><div class="ex-val" style="color:var(--accent)">52</div><div class="ex-lbl">Total Devices</div></div>
+      <div class="ex-stat"><div class="ex-val" style="color:var(--red)">5</div><div class="ex-lbl">Threats</div></div>
+      <div class="ex-stat"><div class="ex-val" style="color:var(--amber)">6</div><div class="ex-lbl">Unidentified</div></div>
+      <div class="ex-stat"><div class="ex-val" style="color:var(--green)">9</div><div class="ex-lbl">APs Mapped</div></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ══════════════ VIEW: ALERTS -->
+<div id="view-alerts" class="view">
+  <div class="page-header">
+    <div><div class="page-title">Alerts</div><div class="page-sub">5 active · 2 unacknowledged</div></div>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="fAlerts('all',this)">All</button>
+    <button class="filter-btn" onclick="fAlerts('critical',this)">Critical</button>
+    <button class="filter-btn" onclick="fAlerts('high',this)">High</button>
+    <button class="filter-btn" onclick="fAlerts('medium',this)">Medium</button>
+    <button class="filter-btn" onclick="fAlerts('low',this)">Low</button>
+  </div>
+
+  <div id="alert-list">
+    <div class="alert-item critical" data-sev="critical">
+      <div class="alert-icon critical">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ff2050" stroke-width="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      <div class="alert-body">
+        <div class="alert-type">Rogue AP Detected</div>
+        <div class="alert-detail">Device: Pineapple-AP-EVIL &nbsp;·&nbsp; MAC: 3C:A6:F6:1A:2B:3C &nbsp;·&nbsp; Sensor: WFT-ALPHA-01</div>
+        <div class="alert-acts">
+          <button class="alert-btn" onclick="this.textContent='Acknowledged';this.style.color='var(--green)'">Acknowledge</button>
+          <button class="alert-btn" onclick="this.closest('.alert-item').style.opacity='0.3'">Dismiss</button>
+        </div>
+      </div>
+      <div class="alert-time">00:23:14</div>
+    </div>
+
+    <div class="alert-item high" data-sev="high">
+      <div class="alert-icon high">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ff3a5c" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <div class="alert-body">
+        <div class="alert-type">Deauth Attack Detected</div>
+        <div class="alert-detail">Target AP: CorpNet-5G &nbsp;·&nbsp; Attacker: 3C:A6:F6:1A:2B:3C &nbsp;·&nbsp; Rate: 14 frames/sec</div>
+        <div class="alert-acts">
+          <button class="alert-btn" onclick="this.textContent='Acknowledged';this.style.color='var(--green)'">Acknowledge</button>
+          <button class="alert-btn" onclick="this.closest('.alert-item').style.opacity='0.3'">Dismiss</button>
+        </div>
+      </div>
+      <div class="alert-time">00:31:47</div>
+    </div>
+
+    <div class="alert-item medium" data-sev="medium">
+      <div class="alert-icon medium">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffae00" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      <div class="alert-body">
+        <div class="alert-type">New Bluetooth Device</div>
+        <div class="alert-detail">Device: Unknown-BT-Dev-A1B2 &nbsp;·&nbsp; MAC: A1:B2:C3:D4:E5:F6 &nbsp;·&nbsp; Class: Unknown &nbsp;·&nbsp; Sensor: WFT-BRAVO-02</div>
+        <div class="alert-acts">
+          <button class="alert-btn" onclick="this.textContent='Acknowledged';this.style.color='var(--green)'">Acknowledge</button>
+          <button class="alert-btn" onclick="this.closest('.alert-item').style.opacity='0.3'">Dismiss</button>
+        </div>
+      </div>
+      <div class="alert-time">00:38:22</div>
+    </div>
+
+    <div class="alert-item high" data-sev="high">
+      <div class="alert-icon high">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ff3a5c" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <div class="alert-body">
+        <div class="alert-type">Force Disconnect Attempted</div>
+        <div class="alert-detail">Source: DE:AD:BE:EF:7F:3A (ESP32-CAM) &nbsp;·&nbsp; Target: CorpNet-5G &nbsp;·&nbsp; Blocked by sensor</div>
+        <div class="alert-acts">
+          <button class="alert-btn" onclick="this.textContent='Acknowledged';this.style.color='var(--green)'">Acknowledge</button>
+          <button class="alert-btn" onclick="this.closest('.alert-item').style.opacity='0.3'">Dismiss</button>
+        </div>
+      </div>
+      <div class="alert-time">00:41:55</div>
+    </div>
+
+    <div class="alert-item low" data-sev="low">
+      <div class="alert-icon low">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#00c5f7" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      </div>
+      <div class="alert-body">
+        <div class="alert-type">New Device Detected</div>
+        <div class="alert-detail">Device: Galaxy-S24-Unknown &nbsp;·&nbsp; MAC: 5E:8C:3A:D1:F0:22 &nbsp;·&nbsp; Band: 5 GHz &nbsp;·&nbsp; Status: Unverified</div>
+        <div class="alert-acts">
+          <button class="alert-btn" onclick="this.textContent='Acknowledged';this.style.color='var(--green)'">Acknowledge</button>
+          <button class="alert-btn" onclick="this.closest('.alert-item').style.opacity='0.3'">Dismiss</button>
+        </div>
+      </div>
+      <div class="alert-time">00:44:18</div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<!-- ═══════════════════════════════════════════ MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title">Add Target</div>
+    <div class="form-grp"><label class="form-lbl">Name / Alias</label><input class="form-in" type="text" placeholder="e.g. Rogue AP Floor 3"></div>
+    <div class="form-grp"><label class="form-lbl">MAC Address</label><input class="form-in" type="text" placeholder="AA:BB:CC:DD:EE:FF"></div>
+    <div class="form-grp"><label class="form-lbl">Device Type</label>
+      <select class="form-sel"><option>Access Point (AP)</option><option>Client (Wi-Fi)</option><option>Bluetooth</option></select>
+    </div>
+    <div class="form-grp"><label class="form-lbl">Threat Level</label>
+      <select class="form-sel"><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+    </div>
+    <div class="form-grp"><label class="form-lbl">Notes</label><input class="form-in" type="text" placeholder="Optional notes about this target"></div>
+    <div class="modal-foot">
+      <button class="btn-cancel" onclick="document.getElementById('modal').classList.remove('open')">Cancel</button>
+      <button class="btn-primary" onclick="document.getElementById('modal').classList.remove('open')">Add Target</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── NAV
+const breadcrumbs = { dashboard:'Dashboard', livescan:'Live Scan', devicemap:'Device Map', watchlist:'Watchlist', missions:'Missions', alerts:'Alerts' };
+
+function nav(el, viewId) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + viewId).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('bc').textContent = breadcrumbs[viewId];
+}
+
+// ── SESSION TIMER
+let secs = 47 * 60 + 23;
+setInterval(() => {
+  secs++;
+  const fmt = s => String(Math.floor(s)).padStart(2,'0');
+  const t = `${fmt(secs/3600)}:${fmt((secs%3600)/60)}:${fmt(secs%60)}`;
+  document.getElementById('timer').textContent = t;
+  const md = document.getElementById('md'); if (md) md.textContent = t;
+}, 1000);
+
+// ── PACKET COUNTER
+let pkts = 14837;
+setInterval(() => {
+  pkts += Math.floor(Math.random() * 60 + 15);
+  document.getElementById('pkt').textContent = pkts.toLocaleString();
+  const p1 = document.getElementById('pps1');
+  if (p1) p1.textContent = Math.floor(Math.random() * 60 + 310);
+}, 900);
+
+// ── FILTER: SCAN
+function fScan(type, btn) {
+  document.querySelectorAll('#view-livescan .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('#scan-body tr').forEach(row => {
+    if (type === 'all') { row.style.display = ''; return; }
+    if (type === 'threats') { row.style.display = row.dataset.s === 'threat' ? '' : 'none'; return; }
+    row.style.display = row.dataset.t === type ? '' : 'none';
+  });
+}
+
+// ── FILTER: ALERTS
+function fAlerts(sev, btn) {
+  document.querySelectorAll('#view-alerts .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('#alert-list .alert-item').forEach(item => {
+    item.style.display = (sev === 'all' || item.dataset.sev === sev) ? '' : 'none';
+  });
+}
+
+// ── DEVICE DETAIL
+function showDetail(node) {
+  const p = document.getElementById('detail-panel');
+  document.getElementById('dp-name').textContent   = node.dataset.name;
+  document.getElementById('dp-mac').textContent    = node.dataset.mac;
+  document.getElementById('dp-type').textContent   = node.dataset.type;
+  document.getElementById('dp-band').textContent   = node.dataset.band;
+  document.getElementById('dp-signal').textContent = node.dataset.signal;
+  document.getElementById('dp-dist').textContent   = node.dataset.dist;
+  const sv = document.getElementById('dp-status');
+  sv.textContent = node.dataset.status;
+  sv.style.color = node.dataset.status === 'Threat' ? 'var(--red)' : node.dataset.status === 'New' ? 'var(--amber)' : 'var(--green)';
+  p.classList.add('open');
+}
+function closeDetail() { document.getElementById('detail-panel').classList.remove('open'); }
+
+// ── MISSION EXPAND
+function toggleMission(card) {
+  const ex = card.querySelector('.m-expand');
+  const open = ex.classList.contains('open');
+  document.querySelectorAll('.m-expand').forEach(e => e.classList.remove('open'));
+  document.querySelectorAll('.mission-card').forEach(c => c.classList.remove('expanded'));
+  if (!open) { ex.classList.add('open'); card.classList.add('expanded'); }
+}
+</script>
+</body>
+</html>
